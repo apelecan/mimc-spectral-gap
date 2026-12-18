@@ -1,10 +1,110 @@
 # Theorem A for cubic MiMC
 
-This project proves a uniform lower bound on the two-round squared singular gap for short lists. It uses Lean 4.24.0 and mathlib v4.24.0.
+This repository formalizes **Theorem A** in Lean 4. For every fixed $0 < \beta < 1/4$, two rounds of cubic MiMC contract the squared $L^2$ norm of every mean-zero function by a constant factor, uniformly over all sufficiently large admissible finite fields and all tuple lengths $1 \le k \le q^\beta$. An additive subgroup condition extends the result to exponents below $1/3$.
 
-## Check the proof
+## The walk
 
-With Elan and Git installed, open a terminal in the extracted folder containing `lakefile.toml` and run
+Let $\mathbb F_q$ be a finite field. We call it **admissible** if $q \equiv 2 \pmod{3}$, so cubing permutes the field. The states are ordered tuples of distinct elements,
+
+$$
+\Omega_k = \{(x_1,\ldots,x_k) \in \mathbb F_q^k : x_i \ne x_j \text{ whenever } i \ne j\}.
+$$
+
+One round draws a uniform $a \in \mathbb F_q$ and applies $R_a(x)_i = (x_i+a)^3$ to every coordinate. **All coordinates share the same shift.** The next round draws an independent uniform shift $b$. If $P_k$ averages one round, then for $f \colon \Omega_k \to \mathbb R$,
+
+$$
+(P_k^2 f)(x) = \frac{1}{q^2}\sum_{a,b \in \mathbb F_q}
+f\!\left(\left(((x_i+a)^3+b)^3\right)_{i=1}^k\right).
+$$
+
+The **two-round squared singular gap** is
+
+$$
+\gamma_k(q) = 1 -
+\sup_{\substack{f \ne 0 \\ \sum_{x \in \Omega_k} f(x)=0}}
+\frac{\sum_{x \in \Omega_k} \bigl((P_k^2 f)(x)\bigr)^2}
+     {\sum_{x \in \Omega_k} f(x)^2}.
+$$
+
+In Lean, `Fin k ↪ α` represents $\Omega_k$ and `1 - squaredSingular hq k` represents $\gamma_k(q)$. See [the round formula](MiMCLongLists.lean) and [the definition of the gap](SingularA.lean).
+
+## Theorem A
+
+**All admissible fields** ([`theorem_A_general`](TheoremA.lean#L45)). Fix a real number $0 < \beta < 1/4$. There exist $c = c(\beta) > 0$ and $Q = Q(\beta) \in \mathbb N$ such that, for every admissible finite field of size $q \ge Q$ and every integer $1 \le k \le q^\beta$,
+
+$$
+\gamma_k(q) \ge c.
+$$
+
+The same constants work for every characteristic, extension degree and tuple length in this range.
+
+**Full statement with the subgroup extension** ([`theorem_A`](TheoremA.lean#L32)). Fix real numbers $0 < \beta < 1/3$ and $\nu > 0$. There exist $c = c(\beta,\nu) > 0$ and $Q = Q(\beta,\nu) \in \mathbb N$ such that for every admissible finite field of size $q \ge Q$, the bound $\gamma_k(q) \ge c$ holds for every integer $1 \le k \le q^\beta$ whenever either of the following conditions holds.
+
+- $\beta < 1/4$.
+- There exists an additive subgroup $H \le (\mathbb F_q,+)$ satisfying both inequalities below.
+
+$$
+q^{\beta+\nu} \le |H|
+\qquad\text{and}\qquad
+q^\beta |H|^2 \le q^{1-\nu}.
+$$
+
+The subgroup may depend on the field. [`RangeA`](ParamA.lean) is the disjunction of these two conditions.
+
+**Equivalent energy bound** ([`theorem_A_energy`](TheoremA.lean#L56)). Under the same hypotheses as the full statement, there exist $c>0$ and $Q$ with the same parameter dependence such that every real function $f$ on $\Omega_k$ with $\sum_{x \in \Omega_k} f(x)=0$ satisfies
+
+$$
+\sum_{x \in \Omega_k} \bigl((P_k^2 f)(x)\bigr)^2
+\le (1-c) \sum_{x \in \Omega_k} f(x)^2.
+$$
+
+**Scope.** Theorem A gives an existence bound for sufficiently large fields. It supplies no numerical values for $c$ or $Q$ and does not cover the full range $1 \le k \le q-2$.
+
+<details>
+<summary>Exact Lean signatures of all three theorems</summary>
+
+The declarations below come from [TheoremA.lean](TheoremA.lean) in the namespace `MiMC.Envelope`. Proof bodies are omitted.
+
+```lean
+theorem theorem_A_general {β : ℝ} (hb : 0 < β) (hb4 : β < 1/4) :
+    ∃ c : ℝ, 0 < c ∧ ∃ Q : ℕ,
+    ∀ (α : Type) [Field α] [Fintype α] [DecidableEq α] (hq : Fintype.card α % 3 = 2),
+      Q ≤ Fintype.card α → ∀ k : ℕ, 1 ≤ k → (k:ℝ) ≤ (Fintype.card α:ℝ)^β →
+      c ≤ 1 - squaredSingular hq k
+
+theorem theorem_A {β ν : ℝ} (hb : 0 < β) (hb3 : β < 1/3) (hn : 0 < ν) :
+    ∃ c : ℝ, 0 < c ∧ ∃ Q : ℕ,
+    ∀ (α : Type) [Field α] [Fintype α] [DecidableEq α] (hq : Fintype.card α % 3 = 2),
+      (β < 1/4 ∨ ∃ H : AddSubgroup α, (Fintype.card α:ℝ)^(β+ν) ≤ (Nat.card H:ℝ) ∧
+        (Fintype.card α:ℝ)^β * (Nat.card H:ℝ)^2 ≤ (Fintype.card α:ℝ)^(1-ν)) →
+      Q ≤ Fintype.card α → ∀ k : ℕ, 1 ≤ k → (k:ℝ) ≤ (Fintype.card α:ℝ)^β →
+      c ≤ 1 - squaredSingular hq k
+
+theorem theorem_A_energy {β ν : ℝ} (hb : 0 < β) (hb3 : β < 1/3) (hn : 0 < ν) :
+    ∃ c : ℝ, 0 < c ∧ ∃ Q : ℕ,
+    ∀ (α : Type) [Field α] [Fintype α] [DecidableEq α] (hq : Fintype.card α % 3 = 2),
+      RangeA α β ν → Q ≤ Fintype.card α →
+      ∀ k : ℕ, 1 ≤ k → (k:ℝ) ≤ (Fintype.card α:ℝ)^β →
+      ∀ F : (Fin k ↪ α) → ℝ, (∑ x, F x) = 0 →
+      (∑ x : Fin k ↪ α, ((∑ u, F (x.trans (twoRounds hq u).toEmbedding)) /
+        Fintype.card (α × α))^2) ≤ (1-c) * ∑ x, F x^2
+```
+
+</details>
+
+## How the proof works
+
+The proof first [symmetrizes the two-round operator](TupleGapA.lean) by composing it with its adjoint. It then studies [how the gap changes](GapA.lean) as a function is allowed to observe more entries of a random permutation.
+
+If observing one more entry makes the gap strictly smaller, a slow eigenfunction witnesses the drop. The proof splits its inputs into two groups and arranges the values in a matrix. Estimates on the rows and columns let the proof compare this slow function with functions of fewer entries. Applying the comparison at the worst length gives one bound for all lengths in the stated range.
+
+- [FixedLengthsA.lean](FixedLengthsA.lean) proves the bound for each fixed length. [CloseA.lean](CloseA.lean) and [ShortListsA.lean](ShortListsA.lean) turn these bounds into a single uniform estimate by comparing lengths.
+- [LiftA.lean](LiftA.lean) constructs the eigenfunction. [SampleFromHeatA.lean](SampleFromHeatA.lean) and [MeansA.lean](MeansA.lean) control the contributions lost when centering the two matrix square roots.
+- [EraseA.lean](EraseA.lean) proves the comparison with shorter lengths. [TupleGapA.lean](TupleGapA.lean) transfers the estimate to ordered tuples, and [SingularA.lean](SingularA.lean) gives the squared singular gap.
+
+## Verify the proof
+
+The project uses [Lean 4.24.0](lean-toolchain) and [mathlib v4.24.0](lakefile.toml). With Elan and Git installed, run these commands from the repository root.
 
 ```sh
 lake update
@@ -13,26 +113,10 @@ lake build
 lake env lean -DwarningAsError=true TheoremA.lean
 ```
 
-The first two commands download the pinned dependencies and mathlib's compiled files. The last command checks the statements again and prints their axioms. For each theorem the list should consist of `propext`, `Classical.choice`, and `Quot.sound`. The included `audit.log` records the source checks for this release.
+The last command checks [TheoremA.lean](TheoremA.lean) with warnings treated as errors and prints the axioms used by each theorem. The expected output is
 
-## What Lean proves
-
-Write q for the cardinality of a finite field with q mod 3 = 2. A state is an injection from Fin k into the field, so order matters and labels are distinct. A round adds one uniform shift to all entries and cubes them. The second round uses a fresh independent shift. For the averaging operator P of one round, the gap is 1 minus the squared norm of P² on mean-zero functions with the uniform L² norm.
-
-All three public declarations are in `TheoremA.lean`, in the namespace `MiMC.Envelope`.
-
-- `theorem_A_general` gives a positive constant c and a threshold Q for every fixed 0 < β < 1/4. For every admissible q ≥ Q and every integer 1 ≤ k ≤ q^β, the gap is at least c.
-- `theorem_A` also handles 0 < β < 1/3 when a fixed ν > 0 and an additive subgroup H satisfy q^(β+ν) ≤ |H| and q^β |H|² ≤ q^(1−ν). The constants can depend on β and ν.
-- `theorem_A_energy` expresses the conclusion directly as a finite sum inequality on every centered real function F. The sum of squares of its two-round averages is at most (1−c) times the sum of squares of F.
-
-The theorem is asymptotic in the field size. It does not claim a constant gap through k = q−2. It assumes no stabilization of eigenvalues.
-
-## Where to look
-
-1. `MiMCLongLists.lean` gives the explicit two-round formula in `twoRounds_apply`. `SingularA.lean` defines the squared singular value by a Rayleigh quotient. `TupleGapA.lean` transfers the permutation inequality to lists.
-2. `CloseA.lean` selects the most unfavorable length. `ShortListsA.lean` applies that comparison uniformly to admissible fields. `FixedLengthsA.lean` handles bounded lengths by induction.
-3. `AttainA.lean`, `EigenA.lean` and `LiftA.lean` turn a strict gap drop into a normalized eigenfunction with zero sum in each coordinate.
-4. `EraseADilation.lean` uses a symmetric block matrix to compare both Gram roots at once. `EraseA.lean` proves the shortening contradiction. `MeansA.lean` bounds the mass lost when centering the two roots.
-5. `SampleFromHeatA.lean` bounds matches between two walks conditioned on common answers. Its inputs include `InitialA.lean`, `HeatIterA.lean`, `HeatStepA.lean`, `TentA.lean`, and `IncA.lean`.
-
-Lake determines the compilation order from the imports.
+```text
+'MiMC.Envelope.theorem_A' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MiMC.Envelope.theorem_A_general' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MiMC.Envelope.theorem_A_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
