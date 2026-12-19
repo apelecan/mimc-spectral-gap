@@ -1,0 +1,861 @@
+% Standalone source. Run pdflatex twice, or use latexmk -pdf.
+% Add author names here when the author list is settled.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=1in,top=.97in,bottom=.94in,headheight=23pt,headsep=14pt,footskip=31pt]{geometry}
+\usepackage{microtype,xcolor,fancyhdr,titlesec,booktabs,enumitem}
+\definecolor{ink}{HTML}{19304B}
+\definecolor{accent}{HTML}{006B65}
+\definecolor{secondary}{HTML}{475C70}
+\usepackage[colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent,
+  pdftitle={A uniform two-round singular gap for cubic MiMC},
+  pdfsubject={Theorem A for ordered tuples with independent uniform round shifts},
+  bookmarksopen=true,bookmarksnumbered=true]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{secondary}Cubic MiMC\quad \textcolor{accent}{Theorem A}}
+\fancyhead[R]{\small\sffamily\color{secondary}\nouppercase{\leftmark}}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\fancyfoot[C]{\sffamily\small\color{secondary}\thepage}
+\renewcommand{\headrulewidth}{.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{secondary!38}\leaders\hrule height .35pt\hfill}}
+\titleformat{\section}{\sffamily\Large\bfseries\color{ink}}{\textcolor{accent}{\thesection}}{.65em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{ink}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{12pt plus 1pt minus 2pt}{5pt}
+\titlespacing*{\subsection}{0pt}{9pt plus 1pt minus 2pt}{3pt}
+\newcommand{\lead}[1]{\textsf{\textbf{\textcolor{accent}{#1}}}}
+\newcommand{\code}[1]{{\small\ttfamily #1}}
+\newcommand{\src}[1]{\code{#1.lean}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\F}{\mathbb F_q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Id}{\mathrm{Id}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\HS}{\mathrm F}
+\newcommand{\En}{\mathcal E}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\PP}{\mathsf P}
+\newcommand{\mt}{\mathsf M}
+\newtheoremstyle{paper}{6pt}{5pt}{\normalfont}{}{\sffamily\bfseries\color{accent}}{.}{.5em}{}
+\theoremstyle{paper}
+\newtheorem{lem}{Lemma}
+\newtheorem{cor}[lem]{Corollary}
+\newtheorem*{main}{Theorem A}
+\renewcommand{\proofname}{\sffamily\bfseries Proof}
+\setlist{itemsep=3pt,topsep=4pt,parsep=0pt,leftmargin=1.8em}
+\setlength{\parskip}{3.8pt plus 1pt minus 1pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\widowpenalty=8000\clubpenalty=8000
+\linespread{1.09}
+\begin{document}
+\setlength{\abovedisplayskip}{8pt plus 1pt minus 2pt}
+\setlength{\belowdisplayskip}{8pt plus 1pt minus 2pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\thispagestyle{plain}
+\pdfbookmark[1]{Theorem A}{theorem-a}
+{\color{accent}\sffamily\bfseries\small THEOREM A\quad\textcolor{secondary}{\normalfont\sffamily A companion to the Lean formalization}\par}
+\vspace{4pt}
+{\sffamily\bfseries\color{ink}\fontsize{22}{25}\selectfont A uniform two-round singular gap\\for cubic MiMC\par}
+\vspace{6pt}
+\lead{Abstract.}
+One shared random shift makes each coordinate uniform, yet a pair of coordinates
+can retain an exact relation. We prove that two independent shifts give a uniform
+$L^2$ contraction on ordered tuples of distinct field elements. The tuple length
+may grow as $q^\beta$ for every fixed $0<\beta<1/4$, and up to any fixed exponent
+below $1/3$ under a subgroup hypothesis. The key comparison turns a slowly
+changing function of many labels into two matrix-valued functions that, together,
+use fewer labels on average.
+
+\section{The walk and the theorem}\label{sec:main}
+Let $\F$ be a finite field of size $q\equiv2\pmod 3$. We call this field
+\emph{admissible}. Cubing permutes $\F$ since $\gcd(3,q-1)=1$. On the state space
+\[
+ \Omega_k=\{x\in\F^k : x_i\ne x_j\ \text{for }i\ne j\},
+ \qquad R_a(x)_i=(x_i+a)^3,
+\]
+one round uses a single uniform $a\in\F$ for the entire tuple. Successive
+rounds use independent choices. Write $\PP_k f(x)=\E_a f(R_a x)$ and use
+uniform probability measure on $\Omega_k$. For real functions of mean zero,
+define the two-round squared singular gap by
+\begin{equation}\label{eq:gap}
+ g_k=1-\sup_{\substack{f\ne0\\\E f=0}}
+        \frac{\norm{\PP_k^2 f}_2^2}{\norm{f}_2^2},
+ \qquad (\PP_k^2 f)(x)=\frac{1}{q^2}\sum_{a,b\in\F}f(R_b(R_a x)).
+\end{equation}
+
+\begin{main}
+Fix $0<\beta<1/3$ and $\nu>0$. There are $c=c(\beta,\nu)>0$ and
+$Q=Q(\beta,\nu)\in\N$ such that for every admissible field of size $q\ge Q$
+and every integer $1\le k\le q^\beta$,
+\begin{equation}\label{eq:main}
+ \boxed{\quad g_k\ge c\quad}
+\end{equation}
+provided at least one of the following conditions holds.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item $\beta<1/4$.
+\item There is an additive subgroup $H\le(\F,+)$ with
+\[
+         q^{\beta+\nu}\le |H|
+         \qquad\text{and}\qquad q^\beta |H|^2\le q^{1-\nu}.
+\]
+\end{enumerate}
+In case \textup{(i)} the constants depend only on $\beta$.
+\end{main}
+The lower bound is uniform in the characteristic, extension degree and tuple
+length. The field may determine the choice of $H$. The proof gives existence
+of $c,Q$ and makes no assertion for the entire range $k\le q-2$.
+
+\lead{Reading guide.} Section~\ref{sec:meaning} gives the total variation consequence.
+Sections~\ref{sec:sym}--\ref{sec:proof} prove the comparison using two estimates
+from the Lean project. Sections~\ref{sec:posterior}--\ref{sec:codes} explain the
+probabilistic arguments behind these estimates. Section~\ref{sec:lean} maps
+the theorem to its formal declarations.
+
+\newpage
+\section{What two rounds buy}\label{sec:meaning}
+Write $C(x)=x^3$. For any two positions the outputs $y=R_a x$ satisfy
+\[
+                C^{-1}(y_i)-C^{-1}(y_j)=x_i-x_j .
+\]
+In particular, a centered function of this difference keeps its norm for one
+round. Equivalently, if $h$ is a nonconstant centered function on
+$\F^\times$, then $f(y)=h(C^{-1}(y_1)-C^{-1}(y_2))$ satisfies
+$\PP_k f(x)=h(x_1-x_2)$ and $\norm{\PP_k f}_2=\norm f_2$.
+Thus for $q>2$ the one-round singular gap is zero as soon as $k\ge2$.
+Theorem~A locates the contraction at the next round.
+
+\subsection*{The energy form and a mixing consequence}
+The finite-sum form of Theorem~A is
+\begin{equation}\label{eq:energy}
+ \sum_{x\in\Omega_k}\left(\frac1{q^2}\sum_{a,b\in\F}
+          f\!\left(\big(((x_i+a)^3+b)^3\big)_{i=1}^k\right)\right)^2
+ \le (1-c)\sum_{x\in\Omega_k} f(x)^2
+\end{equation}
+whenever $\sum_x f(x)=0$. This includes $f=0$. For nonzero $f$ the uniform
+normalizing factors cancel in \eqref{eq:gap}.
+
+\begin{cor}\label{cor:mix}
+Let $\pi_k$ be uniform on $\Omega_k$ and $N_k=(q)_k=q(q-1)\cdots(q-k+1)$.
+Under the assumptions of Theorem~A, for every starting tuple $x$ and integer $r\ge0$,
+\[
+ \norm{\PP_k^{2r}(x,\cdot)-\pi_k}_{\TV}
+ \le \tfrac12\sqrt{N_k-1}\,(1-c)^{r/2}.
+\]
+Consequently $O_{\beta,\nu}(k\log q+\log(1/\eps))$ rounds suffice for error
+$0<\eps<1$. In case \textup{(i)} only $\beta$ enters the implicit constant.
+\end{cor}
+\begin{proof}
+The density of a point mass relative to $\pi_k$, minus one, has norm
+$\sqrt{N_k-1}$. Each pair of rounds acts on this centered density by the
+adjoint of $\PP_k^2$. Both operators preserve the centered subspace and have
+the same norm there. Iterate \eqref{eq:energy} and use Cauchy--Schwarz to
+pass from $L^2$ to $L^1$. Now use $N_k\le q^k$ and $1-c\le e^{-c}$.
+\end{proof}
+
+\subsection*{When the subgroup condition applies}
+Write $q=p^d$. Additive subgroups are precisely the $\mathbb F_p$-linear
+subspaces. Thus condition (ii) asks for an integer $s$ with
+\[
+      \beta+\nu\le \frac{s}{d}\le\frac{1-\beta-\nu}{2}.
+\]
+For example, if $3\mid d$, take $s=d/3$ and $0<\nu\le1/3-\beta$.
+This gives all fixed exponents $\beta<1/3$ along that admissible family.
+For prime fields there is no intermediate dimension, so the general
+range $\beta<1/4$ is the applicable one.
+
+\lead{Model.} The round comes from cubic MiMC~\cite{mimc}. The independence
+assumption concerns the shifts used in successive rounds. The theorem is a
+statement about this random walk and does not analyze a key schedule generated
+from one master key.
+\newpage
+\section{A reversible walk and a cancellation identity}\label{sec:sym}
+The argument has two parts. First we turn the singular gap into the ordinary
+spectral gap of a reversible walk. We then compare that gap across tuple
+lengths. The comparison uses two estimates from the Lean development,
+specified in Section~\ref{sec:inputs}. We give the shortening argument in full
+and explain how the estimates arise from conditional agreement of random
+permutations.
+
+\subsection*{Symmetrizing in the order used by the formalization}
+Let $T_a$ translate by $a$, and let $U f=f\circ C$ and $A f=\E_a f\circ T_a$
+act coordinatewise. Then $A=A^*=A^2$, $U$ is orthogonal, and $\PP=AU$.
+Suppress the length index and put
+\[
+   S=AUA,\qquad \PP^2=SU,\qquad
+   \mt=\PP^2(\PP^2)^*=SS^*=AUAU^*A .
+\]
+In particular $\mt$ is positive semidefinite. On tuple entries, a step applies
+a single random permutation
+\begin{equation}\label{eq:step}
+ \sigma(x)= C^{-1}\big((x+a)^3+b\big)+d,
+ \qquad a,b,d\ \text{independent and uniform in }\F .
+\end{equation}
+For the rest of the paper, a \emph{step} means \eqref{eq:step}, while a
+\emph{round} means $R_a$. The spectral theorem gives
+\begin{equation}\label{eq:poincare}
+ \En(f):=\tfrac12\E_{x,\sigma}(f(\sigma x)-f(x))^2
+       =\ip{f}{(\Id-\mt)f}\ \ge\ g_k\Var(f),
+\end{equation}
+with best constant $g_k$ on $\Omega_k$. The equality of gaps follows because
+the squared norm of $\PP^2$ on centered functions is the largest eigenvalue
+of $\mt$ on the same space. Ignoring the last position shows that
+$1=g_1\ge g_2\ge\cdots\ge0$.
+
+\begin{lem}[Cancellation at a strict drop]\label{lem:cancel}
+If $g_k<g_{k-1}$, take a centered eigenfunction $f$ of $\mt$ on $\Omega_k$
+with eigenvalue $\lambda=1-g_k$. Extend $f$ by zero to tuples with repeated
+entries. For every $i$, fixing the other entries gives
+\[
+       \sum_{z\in\F} f(x_1,\ldots,x_{i-1},z,x_{i+1},\ldots,x_k)=0 .
+\]
+\end{lem}
+\begin{proof}
+Average over valid completions of the missing position. This operation
+commutes with every permutation of field labels. The average is therefore
+centered and satisfies the same eigenfunction equation at length $k-1$.
+Since $\lambda>1-g_{k-1}$, it must vanish. The zero extension gives the full
+sum, also when two fixed entries coincide.
+\end{proof}
+
+\lead{Why the comparison needs a matrix.}
+At precisely the lengths where the gap decreases, averaging away even one
+coordinate loses the whole function. The two rows of
+$\left(\begin{smallmatrix}1&-1\\-1&1\end{smallmatrix}\right)$
+illustrate the issue. Their sums vanish, but their inner product is $-2$.
+We retain inner products on both sides of a larger table.
+
+The comparison will count how many labels the two resulting statistics use
+on average. One may involve more than $k$ labels. The other must then
+make up for it. This is why the proof compares a whole range of lengths
+at once.
+
+\newpage
+\section{Two matrices share one energy estimate}\label{sec:roots}
+Fix a strict drop at $k=b+t$ with $b,t\ge1$. Normalize the zero extension of
+$f$ so that $\E_{x\in\F^k}f(x)^2=1$. This changes only its scale.
+Take $2b$ independent uniform labels $W=(w_{i,0},w_{i,1})_{1\le i\le b}$.
+Each row $u\in\{0,1\}^b$ selects one label from each pair. With columns
+indexed by $X\in\F^t$, form
+\begin{equation}\label{eq:table}
+ W_u=(w_{1,u_1},\ldots,w_{b,u_b}),\qquad
+ D_W(u,X)=\frac{f(W_u,X)}{\sqrt{2^b q^t}} .
+\end{equation}
+For example, with pairs $(a,a')$ and $(b,b')$, the rows use $(a,b)$,
+$(a,b')$, $(a',b)$ and $(a',b')$. Changing $a$ leaves two rows untouched.
+The same half-row property holds at every size.
+
+For random matrices use $\norm D^2=\E_W\norm{D_W}_{\HS}^2$, where
+$\norm B_{\HS}^2=\tr(B^*B)$, with the corresponding inner product.
+Define the positive square roots
+\[
+       R_W=(D_WD_W^*)^{1/2},\qquad Z_W=(D_W^*D_W)^{1/2}.
+\]
+Both have squared norm one. Indeed each selected $W_u$ has the product law,
+and $\tr R_W^2=\tr Z_W^2=\norm{D_W}_{\HS}^2$. Taking the square roots restores
+the original singular values after forming the Gram matrices.
+
+\subsection*{How labels act}
+For a permutation $\rho$ of $\F$, put $U_\rho e_X=e_{\rho X}$ on the column
+space. To compare values before and after relabeling, align the matrices as
+\[
+ D^\rho_W=D_{\rho W}U_\rho,\qquad R^\rho_W=R_{\rho W},\qquad
+ Z^\rho_W=U_\rho^* Z_{\rho W}U_\rho .
+\]
+In each case let $\En(B)=\tfrac12\E_\sigma\norm{B^\sigma-B}^2$.
+The eigenfunction equation holds entrywise, including on collisions, so
+$\E_\sigma D^\sigma=\lambda D$ and $\En(D)=g_k$.
+
+\begin{lem}[Joint energy]\label{lem:roots}
+$\En(R)+\En(Z)\le2g_k$.
+\end{lem}
+\begin{proof}
+For a real symmetric matrix $L$ put $|L|=(L^2)^{1/2}$. For symmetric $L,L'$
+one has $\norm{|L|-|L'|}_{\HS}\le\norm{L-L'}_{\HS}$. Indeed, in orthonormal
+eigenbases $v_i,v'_j$ the squares of these norms are the weighted sums of
+$(|\lambda_i|-|\lambda'_j|)^2$ and $(\lambda_i-\lambda'_j)^2$ with identical
+weights $|\ip{v_i}{v'_j}|^2$. Apply this to
+\[
+ L=\begin{pmatrix}0&D_W\\D_W^*&0\end{pmatrix},
+ \qquad |L|=\begin{pmatrix}R_W&0\\0&Z_W\end{pmatrix}
+\]
+and the corresponding matrix for $D^\sigma_W$. The two off-diagonal blocks
+give the factor two. Average over $W,\sigma$ and divide by two.
+\end{proof}
+\newpage
+\section{Counting the labels a matrix uses}\label{sec:count}
+The matrix $R$ can use all $2b$ labels of $W$. An entry of $Z$ can also
+use the $2t$ labels in its two column indices. The crucial fact is that
+most of this dependence cannot occur simultaneously.
+
+\subsection*{Decompose by the coordinates actually used}
+Write $I=[b]\times\{0,1\}$ and let $E_i$ average just the label at $i\in I$.
+The $E_i$ are commuting orthogonal projections. For $B=R$ or $Z$ write
+\[
+ B_J=\prod_{i\in J}(\Id-E_i)\prod_{i\notin J}E_i B,
+       \qquad B=\sum_{J\subseteq I} B_J .
+\]
+Different terms are orthogonal. The projections commute with every
+relabeling, so energies also add. In particular, the influence of one label
+and the sum of influences are
+\begin{equation}\label{eq:influence}
+ I_i(B)=\norm{B-E_i B}^2=\sum_{J\ni i}\norm{B_J}^2,\qquad
+ \sum_{i\in I}I_i(B)=\sum_J |J|\norm{B_J}^2 .
+\end{equation}
+Assign each component a cost $j$, an upper bound on the number of labels it
+reads. Set $j(R_J)=|J|$ and $j(Z_J)=|J|+2t$. Define
+\[
+  m_j=\sum_{B,J:\,j(B_J)=j}\norm{B_J}^2,\qquad
+  l_j=\sum_{B,J:\,j(B_J)=j}\norm{\Pi B_J}^2,
+\]
+where $\Pi B=\E_\rho B^\rho$ averages over the full symmetric group of the
+field, using the alignments of Section~\ref{sec:roots}. Then
+$\sum m_j=2$ and $\sum l_j=\norm{\Pi R}^2+\norm{\Pi Z}^2$.
+The quantities $l_j$ record what survives even a completely random relabeling.
+
+\begin{lem}[Energy by cost]\label{lem:cost}
+For $2k\le q$,
+\begin{equation}\label{eq:cost}
+       2g_k\ \ge\ \En(R)+\En(Z)\
+       \ge\ \sum_{j=1}^{2k}g_j(m_j-l_j).
+\end{equation}
+Moreover $m_0=l_0$.
+\end{lem}
+\begin{proof}
+A scalar entry of $R_J$ is a function of $|J|$ labels. Treat $Z_J$ as
+a scalar function of the pool entries in $J$ and its two column indices.
+The Frobenius sum over these indices amounts to uniform averaging times
+$q^{2t}$ on both sides of the desired inequality.
+
+Partition assignments to the $j$ positions by which entries coincide.
+Each part is a copy of $\Omega_s$ for some $s\le j$, with uniform measure.
+The permutation average $\Pi$ is precisely the mean on that part.
+Apply \eqref{eq:poincare} with $g_s\ge g_j$ and sum. The term with no labels
+is constant. Lemma~\ref{lem:roots} supplies the upper bound.
+\end{proof}
+
+If the mean cost were strictly less than $k$ and the $l_j$ vanished, a
+decreasing convex comparison function would already favor shorter lengths.
+We next quantify the margin needed to allow small $l_j$.
+
+\newpage
+\section{What is saved by resampling one label}\label{sec:save}
+Let $d=\E\sum_{u\ne v}R_W(u,v)^2$ be the off-diagonal squared mass of $R$.
+The next estimate gives an alternative when $d$ is too small to produce
+a useful first-moment saving.
+
+\begin{lem}[Shortening]\label{lem:short}
+For the costs of Section~\ref{sec:count},
+\begin{equation}\label{eq:saving}
+       \sum_j j m_j\le 2k-\frac{d^2}{4b},
+       \qquad \sum_{j\le b}m_j\ge 1-2d .
+\end{equation}
+\end{lem}
+\begin{proof}
+Fix a pool position $i$. Put first the rows of $D$ which avoid $i$ and write
+\[
+   D=\begin{pmatrix}D_0\\D_1\end{pmatrix},\qquad
+   R=\begin{pmatrix}A&B\\B^*&A'\end{pmatrix},\qquad
+   U_0=\sqrt{D_0D_0^*},\qquad V_0=\sqrt{D_0^*D_0}.
+\]
+Both $U_0$ and $V_0$ are independent of the label at $i$ and have squared
+norm $1/2$. The block matrix with diagonal blocks $R,Z$ and upper-right
+block $D$ is positive semidefinite, by a singular value decomposition of
+$D$. Its principal submatrix with blocks $A,D_0,Z$ is therefore positive.
+For each singular triple $(s,u,v)$ of $D_0$, test on $(u,-v)$ to obtain
+$u^*Au+v^*Zv\ge2s$. Multiply by $s$, sum, and average to get
+\[
+      \ip{U_0}{E_i A}+\ip{V_0}{E_i Z}\ge 2\norm{D_0}^2=1.
+\]
+Expanding the two squared distances to $U_0,V_0$ now gives
+\[
+ \norm{E_iR}^2+\norm{E_i Z}^2
+ \ge \norm{E_i A}^2+\norm{E_i Z}^2
+ \ge 1+\norm{U_0-E_i A}^2 .
+\]
+Let $d_i=\norm B^2$. The identity $U_0^2=A^2+BB^*$ gives
+$\norm{U_0}^2-\norm{E_i A}^2\ge d_i$. Since
+$\norm{U_0}+\norm{E_i A}\le\sqrt2$, the reverse triangle inequality yields
+$\norm{U_0-E_i A}^2\ge d_i^2/2$. Thus
+\[
+                     I_i(R)+I_i(Z)\le1-d_i^2/2 .
+\]
+Every ordered pair of different rows occurs across such a split at least
+once, so $\sum_i d_i\ge d$. Sum the last inequality, apply Cauchy--Schwarz
+over the $2b$ positions, and add $2t\norm Z^2$ in \eqref{eq:influence}.
+This proves the first assertion.
+
+For the second, let $L$ be diagonal with $L_{uu}$ the Euclidean norm of row
+$u$ of $D$. Then $L_{uu}^2=\sum_v R_{uv}^2$ and $0\le R_{uu}\le L_{uu}$.
+Hence $\norm{R-L}^2\le2d$. Each $L_{uu}$ uses only the $b$ selected entries.
+Orthogonality bounds the squared mass of $R$ above cost $b$ by $2d$.
+\end{proof}
+
+\lead{The two cases.}
+A sizable off-diagonal part makes the mean cost fall strictly below $k$.
+If the off-diagonal part is small, $R$ is already close to a statistic on
+$b<k$ labels. Strict convexity will turn either fact into a quantitative
+improvement.
+\newpage
+\section{Where the finite field enters}\label{sec:inputs}
+So far every comparison after symmetrization has used only random
+permutations. We now state the two estimates we use from the accompanying
+Lean development. We give the forms needed here, with constants weakened.
+The cited modules supply the field-specific proofs. Sections~\ref{sec:posterior}
+and~\ref{sec:columns} explain the prediction estimate in more detail.
+
+Fix the parameters of Theorem~A and restrict to admissible fields satisfying
+its disjunction. All limiting assertions in what follows are along this
+family as $q\to\infty$.
+
+\subsection*{Finite-field estimates}
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item \emph{Fixed lengths.} For each fixed $j\ge1$ there are $c_j>0$
+and $Q_j$ such that $g_j\ge c_j$ for $q\ge Q_j$.
+\item \emph{Prediction.} Suppose $k\to\infty$, $k\le 2q^\beta$ and
+$g_k<g_{k-1}$. Use the table \eqref{eq:table} with $k=b+t$, $1\le t\le2b$.
+Write $r=\norm{\Pi R}^2$, $z=\norm{\Pi Z}^2$ and $\lambda=1-g_k$.
+For some constants $C_0,\eta>0$ and some integer $0\le n\le C_0 b$,
+for all sufficiently large fields one has
+\begin{equation}\label{eq:import}
+ \lambda^{2n}r^2\le e^{-b/3}q^{t-1},\qquad
+ \lambda^{2n}z^2\le q^{-\eta t}.
+\end{equation}
+\end{enumerate}
+
+
+\subsection*{How these estimates follow from the formalization}
+Part (a) is the fixed-length bound in \src{FixedLengthsA}.
+The formalization works with functions of a uniform permutation that read
+at most $j$ specified images. Evaluating such a permutation on distinct
+inputs gives a uniform distinct tuple. This identification preserves
+variance and energy, and every function on $\Omega_j$ occurs this way.
+Taking fewer images gives a larger or equal gap.
+
+For (b), \src{SampleFromHeatA} supplies the sampling estimate used by
+\code{predict\_loss} in \src{MeansA}. In the notation of
+\code{RootLoss.Predicted} in \src{CloseA}, after dividing by the square of
+the total mass, the two right sides are
+\[
+    4(2/3)^b q^{t-1}e^{2b/1000},
+       \qquad 4(4a)^t .
+\]
+The first is at most $e^{-b/3}q^{t-1}$ eventually. For the second, the
+sampling estimate gives a fixed $\delta>0$. Choose
+$a=q^{-\theta}$ with $0<2\theta<\min(\delta,1-\beta)$.
+Then $q^{1-\delta}\le qa^2$, $2k\le qa^2$ and $100k^2\le q$ eventually.
+Thus $4(4a)^t\le q^{-\eta t}$, for instance with $\eta=\theta/2$.
+
+Fixed multiples of $q^\beta$ fit inside the estimates by slightly increasing
+$\beta$. In case (i) keep the new exponent below $1/4$. In case (ii) increase
+$\beta$ by $s<\min(\nu,1/3-\beta)$ and decrease $\nu$ by $s$. Both subgroup
+inequalities are unchanged. In the general range one can fix $\nu=1$.
+
+\newpage
+\section{One comparison for all growing lengths}\label{sec:proof}
+\begin{proof}[Proof of Theorem A]
+Suppose the asserted uniform lower bound fails. Take a sequence of fields
+with $q\to\infty$ for which the minimum gap up to $q^\beta$ tends to zero.
+Set $K=2q^\beta$ and, writing $y_+=\max(y,0)$, put
+\[
+ w(j)=\left(1+\frac1j-\frac{1+1/K}{K}j\right)_+\quad(j\ge1),
+       \qquad w(0)=4.
+\]
+The linear term makes the weight vanish for $j\ge K$. It stays positive below $K$
+and is at least $1/2$ for $1\le j\le K/2$. Choose the first minimizer $k$
+of $g_j/w(j)$ over $1\le j<K$ and denote the minimum by $\xi$.
+Then $\xi\to0$, $g_k\to0$, and $k\to\infty$ by the fixed-length estimate.
+The choice of the first minimizer gives $g_{k-1}>g_k$ even if $\xi=0$.
+
+The reason for tapering the weight is that a component can have cost
+as large as $2k$. The inequality $g_j\ge\xi w(j)$ still holds for these
+larger costs, including $j\ge K$, where it says only $g_j\ge0$.
+
+\lead{Choose how many coordinates go in a column.}
+Use natural logarithms and set
+\[
+       t=1+\left\lfloor\frac{k}{100\log q}\right\rfloor,\qquad b=k-t.
+\]
+Then $b/k\to1$, $(t-1)\log q\le k/100$ and $t\log q\ge k/100$.
+The first inequality controls the row loss in \eqref{eq:import}. The
+second controls the column loss, even when $t=1$. Since $n=O(b)$ and
+$\lambda=1-o(1)$, $\lambda^{-2n}=\exp(o(k))$. Consequently
+\begin{equation}\label{eq:tiny}
+             \sum_j l_j=r+z\le e^{-c_0 k}
+\end{equation}
+for some $c_0>0$ along the sequence.
+
+\lead{Measure the strict improvement.}
+For $j\ge1$ the excess of $w(j)$ over the tangent at $k$ is at least
+$(j-k)^2/(jk^2)$ by expansion of $1/j$. The tangent is
+$w(k)-s_k(j-k)$ with $s_k=k^{-2}+(1+1/K)/K$.
+At $j=0$ the excess is $4-(1+2/k)\ge k^{-3}$.
+Thus the excess is nonnegative everywhere and at least $k^{-3}$ for $j<k$.
+
+If $d\ge1/16$, Lemma~\ref{lem:short} gives
+$2k-\sum j m_j\ge1/(1024k)$. Multiplication by $s_k\ge k^{-2}$ already
+gives a gain of $1/(1024 k^3)$. If $d<1/16$, at least $7/8$ units of mass lie
+at costs $j\le b<k$, giving the gain from the tangent excess alone. Since
+$w\le4$, \eqref{eq:tiny} and $m_0=l_0$ now give
+\[
+ \sum_{j\ge1} w(j)(m_j-l_j)
+ \ \ge\ 2w(k)+\frac1{1024 k^3}-4e^{-c_0k}\ >\ 2w(k).
+\]
+
+For $\xi>0$, use $g_j\ge\xi w(j)$ in \eqref{eq:cost}. This gives the contradiction
+\[ 2g_k\ \ge\ \sum_{j\ge1} g_j(m_j-l_j)\ >\ 2\xi w(k)=2g_k . \]
+ If $\xi=0$, the strict inequality above forces some
+$m_j-l_j>0$ at $1\le j<k$, since $w$ decreases and total mass is at most
+two. Then $g_j>0$ by first minimality, contradicting \eqref{eq:cost} again.
+This proves \eqref{eq:main}, hence also \eqref{eq:energy}.
+\end{proof}
+\newpage
+\section{Why agreement controls the two losses}\label{sec:posterior}
+We give a probabilistic explanation of the input \eqref{eq:import}.
+This also identifies the role of the field-specific estimates.
+Let $\sigma$ now be the product of $n$ independent steps of \eqref{eq:step}.
+Given $W$ and the ordered images $Y=\sigma W$, resample a permutation $\tau$
+independently from the same conditional law. Put
+\[
+     N=\#\{x\in\F:\sigma x=\tau x\},\qquad B=\E[U_\sigma\mid W,Y].
+\]
+Revealing the images forces agreement on the labels of $W$. The question is
+how often the two draws agree elsewhere. Since $U_\sigma$ acts on \emph{all}
+$t$-tuples, including repetitions, conditional independence gives
+\begin{equation}\label{eq:agreement}
+     \norm{B}_{\HS}^2=\E[\tr(U_\sigma^*U_\tau)\mid W,Y]
+                     =\E[N^t\mid W,Y] .
+\end{equation}
+
+\lead{A sufficient sampling criterion.}
+For clarity, here is a sufficient form of the moment estimates. For a common
+$n=O(b)$ assume that, uniformly in the pool $W$,
+\begin{equation}\label{eq:criterion}
+   \E[N\mid W]\le e^{2b/1000},\qquad
+   \E[(N/q)^t\mid W]\le q^{-\delta t}
+\end{equation}
+for some fixed $\delta>0$. We show how this implies \eqref{eq:import},
+possibly decreasing $\eta$. This calculation separates the linear algebra
+from the task of proving field estimates. The comparison in
+Section~\ref{sec:proof} needs only \eqref{eq:import}.
+
+\subsection*{Which tests can detect the eigenfunction?}
+For a matrix $J=J_W$ of the same size as $D$, the eigenfunction equation
+followed by conditioning on $W,Y$ gives
+\begin{equation}\label{eq:test}
+ \lambda^n|\ip D J|
+ =\left|\E\ip{D_Y}{J_W B^*}_{\HS}\right|
+ \le\left(\E\norm{J_W B^*}_{\HS}^2\right)^{1/2}.
+\end{equation}
+Here $Y$ has the same law as $W$. Write the polar decomposition
+$D=RV=VZ$, with $V$ a partial isometry. The choices
+$J=(\Pi R)V$ and $J=V(\Pi Z)$ have respective inner products $r$ and $z$
+with $D$. Indeed $D V^*=R$ and $V^*D=Z$ pointwise, and $\Pi$ is an
+orthogonal projection. We will use
+\[
+       (\Pi R)^2\preceq \Pi(DD^*),\qquad
+       (\Pi Z)^2\preceq \Pi(D^*D).
+\]
+These inequalities follow by averaging the squares of the differences of
+the relabeled matrices from their means. The order $\preceq$ is the
+positive semidefinite order.
+
+\lead{The distinction between the tests.}
+The row test will bound the operator norm of a mean Gram matrix and pay the
+full factor $N^t$. The column test will instead count how often a permutation
+sends a random column to a column with many of the same labels.
+
+\newpage
+\section{Cancellation in the row and column tests}\label{sec:columns}
+For distinct-entry lists $x,y\in\Omega_k$ let $h$ count the labels of $y$
+absent from $x$. If $\rho$ is a uniform permutation, then
+\begin{equation}\label{eq:slot}
+ |\E_\rho f(\rho x) f(\rho y)|
+ \le \frac{q^k}{(q)_k}\frac{h!}{(q-k)_h}\le 2(2k/q)^h .
+\end{equation}
+Indeed, condition on $\rho x$ and average the $h$ new labels outside $\rho x$.
+By Lemma~\ref{lem:cancel} each sum can be replaced by minus the sum over
+$\rho x$. Collisions vanish, leaving $h!$ bijections onto the unused labels.
+For each, Cauchy--Schwarz bounds the product average by $q^k/(q)_k$.
+The final bound holds for $k^2=o(q)$, as in our range.
+
+\subsection*{Rows}
+Using $J=(\Pi R)V$ in \eqref{eq:test} gives
+\[
+ \lambda^{2n}r^2\le
+ \E_W\big[\norm{\Pi(DD^*)_W}_{\op}\ \E[N^t\mid W]\big],
+\]
+where the projection is taken before evaluating at $W$. Call a pair of pool
+positions clean if neither of its two labels occurs elsewhere among the
+$2b$ positions, and let $s$ count the other pairs. Changing a choice in a
+clean pair introduces a fresh label whenever both lists are valid. By
+\eqref{eq:slot} every absolute row sum is at most
+$2((1+2k/q)/2)^{b-s}\le 2(2/3)^{b-s}$, averaging over the second row and $X$.
+The matrix is symmetric, so this bounds its operator norm.
+
+Exposing the $2b$ labels in order, each repeats an earlier value with
+conditional probability at most $2b/q$. Each repeat spoils at most two
+pairs. Thus $\E(3/2)^s\le(1+(2b/q)((3/2)^2-1))^{2b}\le2$ eventually.
+Since $N^t\le q^{t-1}N$, this gives the first bound in \eqref{eq:import}
+using \eqref{eq:criterion}.
+
+\subsection*{Columns}
+For $J=V(\Pi Z)$ we have $J^*J\preceq\Pi(D^*D)$. Expanding $B^*B$ in
+\eqref{eq:test} bounds $\lambda^{2n}z^2$ by the expected absolute trace
+of $U_{\sigma^{-1}\tau}$ times $(\Pi(D^*D))_W$. For fixed $W$ and
+$\pi=\sigma^{-1}\tau$, this trace averages products in \eqref{eq:slot} for
+$(W_u,X)$ and $(W_u,\pi X)$ under a common uniform relabeling.
+
+Discard zero products. Expose $X$ uniformly without replacement outside a
+valid row $W_u$. This conditioning costs no factor for an upper bound since
+invalid choices contribute zero. Put $a=2\sqrt{k/q}$. For each newly exposed
+label the count $h=|\pi X\setminus X|$ grows by one, except at a fixed point
+(probability at most $2N/q$, no change) or when its image or preimage is
+already present (probability at most $4t/q$, decrease at most one).
+Consequently, by \eqref{eq:slot},
+\[
+ \lambda^{2n}z^2\le 2\E\big(a+2N/q+4t/(aq)\big)^t
+ \le 2\big(a+2q^{-\delta}+4t/(aq)\big)^t .
+\]
+The last step is the triangle inequality in $L^t$. Since $t\le k$ and
+$k\le2q^\beta$, this gives the second bound of \eqref{eq:import}.
+\newpage
+\section{From transition probabilities to agreement}\label{sec:heat}
+The counting argument behind the sampling step is useful more generally.
+It explains how two different estimates on transition probabilities can
+control the same random variable. Write
+\[
+       p_h(n)=\max_{x,y\in\Omega_h}\mt_h^n(x,y),
+\]
+where $\mt_h$ is the walk \eqref{eq:step} on $h$ distinct labels.
+Keep the conditional experiment of Section~\ref{sec:posterior} and write
+$m$ for the length of the revealed list $W$, now arbitrary.
+
+\begin{lem}[Counting agreements after a reveal]\label{lem:heat}
+If $W$ contains $s$ distinct labels and $s<h\le q$, put $l=h-s$. With
+$(u)_l=u(u-1)\cdots(u-l+1)$, one has
+\begin{align}
+ \E[(N-s)_l\mid W]&\le(q-s)_l q^s p_h(n),\label{eq:fall}\\
+ \big(\E[N^t\mid W]\big)^{1/t}&\le 2h+2\big(q^h p_h(n)\big)^{1/l}
+                       \qquad (1\le t\le l).\label{eq:moment}
+\end{align}
+\end{lem}
+\begin{proof}
+Fix $l$ further distinct labels outside $W$. Condition on the revealed
+images $Y=y$ and the second draw $\tau$. Agreement on these further labels,
+together with the reveal, prescribes all $h$ images of $\sigma$. Its
+conditional probability is at most $p_h(n)/\Pr(Y=y\mid W)$.
+Averaging the reciprocal over $Y$ gives the number of possible reveals,
+at most $q^s$. Summing over the ordered choices proves \eqref{eq:fall}.
+If $N\ge2h$ then $(N-s)_l\ge(N/2)^l$. Apply the triangle inequality and
+monotonicity of probability norms to obtain \eqref{eq:moment}.
+\end{proof}
+
+\subsection*{Why two different scales appear}
+For example, consider the following sufficient bounds at $h=Lm$,
+with fixed integer $L\ge2$ and $n=O(m)$,
+\begin{equation}\label{eq:twoscales}
+             p_h(n)\le \min\{q^{-h}e^{\kappa h^2},\,q^{-\rho h}\}.
+\end{equation}
+Here $\rho>0$ is fixed first, $L$ can be chosen large in terms of $\rho$,
+and $\kappa>0$ can then be chosen small in terms of $L$.
+Since $l\ge(L-1)m$, the two contributions on the right of \eqref{eq:moment},
+apart from $2h$, are bounded respectively by
+\[
+         2\exp\left(\frac{\kappa L^2m}{L-1}\right),
+       \qquad 2q^{(1-\rho)L/(L-1)} .
+\]
+Take $\rho\le 1/2$, $L>2/\rho$ and $\kappa L^2/(L-1)<1/2000$.
+For $m=2b\to\infty$ the first is small enough for the first moment of
+\eqref{eq:criterion}. The second exponent is strictly below one,
+and $2h=O(q^\beta)$, giving its other bound for some $\delta>0$.
+This is a sufficient route to the estimates. The underlying finite-field
+work on transition probabilities is in the Lean project, including
+\src{InitialA}, \src{HeatStepA} and \src{HeatIterA}.
+
+\newpage
+\section{How the fixed-length argument starts}\label{sec:fixed}
+To see the role of conditioning at a fixed length, we give the argument
+from two explicit inputs. For fixed $j$ suppose $p_j(n_j)\le C_j q^{-j}$
+for some fixed $n_j,C_j$. Also suppose that for every small $\epsilon>0$
+and every sufficiently large fixed $m$, there is a time bounded in terms of
+$m,\epsilon$ with $\E[N\mid W]\le e^{\epsilon m}$ for an ordered reveal of
+$m$ distinct labels. These are sufficient hypotheses for the argument below.
+For instance, take $h=Lm$ for each sufficiently large fixed $m$ and
+choose $\kappa$ sufficiently small in terms of $\epsilon,L$. The first
+bound in \eqref{eq:twoscales} then suffices for both inputs, by
+\eqref{eq:moment} and marginalization to $j$ positions.
+
+\subsection*{Pairs}
+There is a direct check at $j=2$. The projection $A$ leaves just the
+nonzero difference $d$ between the two entries. Under $S=AUA$ this
+difference becomes $d^3 B(v)$, where $v$ is uniform on $\F$ and
+\[
+ B(v)=
+ \begin{cases}
+       3v^2+1/4&\text{in odd characteristic},\\
+       v^2+v+1 &\text{in characteristic two}.
+ \end{cases}
+\]
+Expand $(w+1)^3-w^3$ and complete the square in odd characteristic.
+Two distinct rows of the difference kernel have inner product $q^{-2}$
+times the number of solutions of $B(v)=cB(w)$ for some $c\ne0,1$.
+In characteristic two, $v=\sqrt c\,w+h$ gives one solution $w$ per $h$
+since $\sqrt c+c\ne0$. Otherwise
+$v^2-cw^2=(c-1)/12$ has $q-1$ solutions by factorization when $c$ is a
+square and $q+1$ by the quadratic field norm when it is not. The latter
+norm is $z\mapsto z^{q+1}$ on a cyclic group of order $q^2-1$.
+
+Thus every entry of $SS^*$ on differences is at least $(q-1)/q^2$,
+including the diagonal by Cauchy--Schwarz. Subtract the matrix with this
+constant entry. The remainder is nonnegative and symmetric, with row sum
+$1-(q-1)^2/q^2$. It agrees with $SS^*$ on centered functions. Outside the
+translation-invariant subspace $SS^*$ is zero, so $g_2\ge(q-1)^2/q^2$.
+
+\subsection*{A slow function would distinguish most labels}
+Suppose $j\ge3$ is the first fixed length admitting a sequence with
+$g_j\to0$. Use the eigenfunction of Lemma~\ref{lem:cancel} with the
+product normalization, which is available eventually by the smaller-length
+bounds. For a constant $D_j\ge1$,
+\[
+  |f(x)|^2\le \lambda^{-2n_j}\mt_j^{n_j}(f^2)(x)
+       \le \lambda^{-2n_j}C_j\le D_j^2 .
+\]
+Here $\lambda=1-g_j\to1$. Also the mean squared change after any bounded
+number $n$ of steps is $2(1-\lambda^n)=o(1)$, by stationarity and the
+eigenfunction equation. We use boundedness to turn this $L^2$ information
+into a test with two possible answers.
+
+\newpage
+\section{A collection of binary tests}\label{sec:codes}
+For a uniform $B\in\F^{j-1}$ define
+\[
+          K(x,y)=\E_B f(B,x)f(B,y).
+\]
+This kernel has energy $o(1)$ on ordered distinct pairs. Indeed, in
+$K(\sigma x,\sigma y)$ replace $B$ by $\sigma B$, subtract the products
+one factor at a time and use Jensen's inequality and $|f|\le D_j$.
+The same calculation on the diagonal gives energy $o(1)$ there.
+The total mean of $K$ over independent $x,y$ is zero by slot cancellation.
+Its diagonal mean is one, so the off-diagonal mean is $-1/(q-1)$.
+The pair and one-label gaps imply
+\[
+    K(x,y)=o_{L^2}(1)\ \ (x\ne y),\qquad K(x,x)=1+o_{L^2}(1).
+\]
+Consequently, for all but an $o(1)$ fraction of pairs,
+$\E_B(f(B,x)-f(B,y))^2\ge1$.
+
+\subsection*{Separate labels, then follow them}
+Choose $u$ large but fixed and split a pool of $m=u(j-1)$ distinct labels
+into blocks $B_1,\ldots,B_u$. Draw independent thresholds $\theta_i$
+uniformly on $[-D_j,D_j]$. Assign to each label $x$ the binary string
+\[
+        c_W(x)_i=\one_{\{f(B_i,x)>\theta_i\}} .
+\]
+With independent blocks, a single bit separates a typical pair with
+probability $\E_B|f(B,x)-f(B,y)|/(2D_j)\ge 1/(4D_j^2)=:\alpha$.
+Conditioning the pool to be distinct changes bounded probabilities by
+$O(m^2/q)$. Thus for independent uniform labels $x,y$,
+\[
+       \Pr(c_W(x)=c_W(y))\le (1-\alpha)^u+o(1).
+\]
+On the other hand, after the bounded sampling time, with $Y=\sigma W$,
+the probability of $c_W(x)=c_Y(\sigma x)$ tends to one. For each bit the
+disagreement probability is the expected absolute change of $f$ divided
+by $2D_j$, which tends to zero. Use the same thresholds at both ends.
+
+\subsection*{Count the labels still possible}
+Let $A_{y,x}=\Pr(\sigma x=y\mid W,Y)$ and
+$T_{y,x}=\one_{\{c_W(x)=c_Y(y)\}}$. The expected squared Frobenius norm of
+$A$ is $\E N$. If $p_W,p_Y$ are the two empirical distributions of strings,
+$\sum T_{y,x}/q^2=\ip{p_W}{p_Y}$. Cauchy--Schwarz and the identical laws of
+the pools bound its expectation by $\E\norm{p_W}_2^2$, the collision
+probability just estimated. Applying Cauchy--Schwarz again gives
+\[
+  1-o(1)=\frac1q\E\sum_{x,y}A_{y,x}T_{y,x}
+    \le \left[e^{\epsilon u(j-1)}\big((1-\alpha)^u+o(1)\big)\right]^{1/2}.
+\]
+Choose $\epsilon$ so that $e^{\epsilon(j-1)}(1-\alpha)<1$, then fix a
+sufficiently large $u$ and let $q$ grow. This contradiction proves the
+fixed-length assertion under the inputs of Section~\ref{sec:fixed}.
+\newpage
+\section{Guide to the formalization}\label{sec:lean}
+The entry point is \src{TheoremA}, in the namespace
+\code{MiMC.Envelope}. A state is an embedding from the $k$ positions into
+the field. The quantity \code{squaredSingular} is the supremum of the
+squared norm ratios in \eqref{eq:gap}. Lean also allows the zero function
+in the supremum, where it contributes zero.
+
+\begin{center}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll@{}}
+\toprule
+\textbf{Declaration} & \textbf{Mathematical statement}\\
+\midrule
+\code{theorem\_A\_general} & Theorem A for $0<\beta<1/4$\\
+\code{theorem\_A} & Theorem A with the full disjunction\\
+\code{theorem\_A\_energy} & The finite-sum contraction \eqref{eq:energy}\\
+\bottomrule
+\end{tabular*}
+\end{center}
+The total variation estimate in Corollary~\ref{cor:mix} is a mathematical
+consequence derived here. The three declarations concern the gap and energy.
+This manuscript uses its own notation and comparison constants. For the
+finite-field arguments it cites the formalization as a proof source.
+
+\lead{Reading order.}
+Start with \src{MiMCLongLists} and \src{SingularA} for the definitions.
+The passage to tuples is in \src{TupleGapA}. The eigenfunction construction
+is in \src{LiftA}. The two matrix roots and the shortening estimate are
+treated in \src{EraseADilation} and \src{EraseA}. For the field estimates,
+follow \src{SampleFromHeatA} to \src{MeansA} and \src{FixedLengthsA}.
+The uniform comparison is assembled in \src{CloseA} and \src{ShortListsA}.
+
+\lead{Reproducing the check.}
+The repository specifies Lean 4.24.0 and mathlib v4.24.0.
+With Elan and Git installed, run the following from its root.
+\begin{quote}\small
+\begin{verbatim}
+lake update
+lake exe cache get
+lake build
+lake env lean -DwarningAsError=true TheoremA.lean
+\end{verbatim}
+\end{quote}
+The axiom report for each declaration lists \code{propext},
+\code{Classical.choice} and \code{Quot.sound}.
+
+\subsection*{Context and references}
+The setting of independent round keys and almost $k$-wise independence
+belongs to the program studied in~\cite{ltv}. The cubic case was considered
+in \S4 of~\cite{thesis}. The author's erratum flags the earlier
+linear-round claim. Our argument does not invoke that claim.
+\begingroup
+\renewcommand{\section}[2]{}%
+\renewcommand{\refname}{Guide to the formalization}
+\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{3pt}\setlength{\parskip}{0pt}
+\bibitem{mimc} M.~R. Albrecht, L.~Grassi, C.~Rechberger, A.~Roy and T.~Tiessen.
+\href{https://doi.org/10.1007/978-3-662-53887-6_7}{MiMC: Efficient encryption and cryptographic hashing with minimal multiplicative complexity}.
+\emph{ASIACRYPT 2016}, LNCS 10031, 191--219.
+\bibitem{ltv} T.~Liu, S.~Tessaro and V.~Vaikuntanathan.
+\href{https://eprint.iacr.org/2021/507}{The $t$-wise independence of substitution-permutation networks}.
+\emph{Cryptology ePrint Archive}, Report 2021/507, 2021.
+\bibitem{thesis} A.~Pelecanos.
+\href{https://apelecan.github.io/files/MEng_Thesis.pdf}{Non-asymptotic $t$-wise independence of substitution-permutation networks}.
+M.Eng.\ thesis, MIT, 2022. See the
+\href{https://apelecan.github.io/files/MEng_Thesis.pdf\#page=16}{erratum on p.~16}.
+\end{thebibliography}
+\endgroup
+\end{document}
