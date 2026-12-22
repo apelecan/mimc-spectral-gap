@@ -7,15 +7,15 @@ This repository formalizes **Theorem A** in Lean 4. For every fixed $0 < \beta <
 There are absolute constants $\beta_0>0$ and $C>0$ such that for **every prime power** $q\equiv 2\pmod 3$, every integer $1\le k\le q^{\beta_0}$, and every $0<\varepsilon<1$, cubic MiMC with **independent, uniformly random round keys** is $\varepsilon$-close to $k$-wise independent after
 
 $$
-O\!\left(k\log q+\log(1/\varepsilon)\right)
+O\left(k\log q+\log(1/\varepsilon)\right)
 $$
 
 rounds. More precisely, write $F_r$ for the permutation obtained by composing $r$ rounds, using the same sequence of round keys for every input. For any distinct $x_1,\ldots,x_k\in\mathbb F_q$ and every integer $r\ge C(k\log q+\log(1/\varepsilon))$,
 
 $$
-d_{\mathrm{TV}}\!\left(
+d_{\mathrm{TV}}\left(
   \mathcal L\big(F_r(x_1),\ldots,F_r(x_k)\big),
-  \operatorname{Unif}(\Omega_k)
+  \mathrm{Unif}(\Omega_k)
 \right)\le\varepsilon,
 $$
 
