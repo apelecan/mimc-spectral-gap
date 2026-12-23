@@ -1827,7 +1827,7 @@ Theorem~\ref{thm:main}.
 \section{Lean Formalization}\label{sec:lean}
 
 The companion project~\cite{lean} uses Lean~4.24.0 and Mathlib~4.24.0.
-Its main result is Proposition~\ref{prop:gap}. In the namespace
+It proves Proposition~\ref{prop:gap} and Theorem~\ref{thm:main}. In the namespace
 \code{MiMC.Envelope}, $\alpha$ denotes the field, and
 $\text{\code{Fin k}}\hookrightarrow\alpha$ represents $\Omega_k$.
 The declarations \code{twoRounds\_apply} and \code{cubicStep\_apply}
@@ -1906,7 +1906,7 @@ gives~\eqref{eq:energy}. These theorems give some $c>0$. Replacing
 $c$ by $\min\{c,1/2\}$ gives the convention $0<c<1$ used here.
 
 \paragraph{Round bounds.}
-The supplementary file \code{MiMCRounds.lean} imports \code{TheoremA}.
+The supplementary file \href{https://github.com/apelecan/mimc-spectral-gap/blob/5120a0d46a3f2fd2b80ff3fa29a3865bb161768c/MiMCRounds.lean}{\code{MiMCRounds.lean}} imports \code{TheoremA}.
 In \code{BlockMixing}, \code{test} averages observables and \code{push}
 is its adjoint on mass functions. Iterating \code{push} from a point
 mass defines \code{law}. Here \code{energy} means a sum of squares,
@@ -2011,8 +2011,8 @@ R.~Zhang.
 \emph{Journal of the European Mathematical Society} \textbf{22} (2020), 2405--2417.
 
 \bibitem[MiMC26]{lean}
-\emph{Theorem A for cubic MiMC}. Companion Lean~4 formalization,
-\href{https://github.com/apelecan/mimc-spectral-gap/tree/2cf08dab27a398ff11995bc1c970566cf76e0301}{\code{apelecan/mimc-spectral-gap}}, commit \code{2cf08da}, 2026.
+\emph{Spectral gap and round bounds for cubic MiMC}. Lean~4 formalization,
+\href{https://github.com/apelecan/mimc-spectral-gap/tree/5120a0d46a3f2fd2b80ff3fa29a3865bb161768c}{\code{apelecan/mimc-spectral-gap}}, commit \code{5120a0d}, 2026.
 
 \end{thebibliography}
 \endgroup

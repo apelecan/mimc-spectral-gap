@@ -35,3 +35,6 @@ jobs:
 
       - name: Verify Theorem A and inspect axioms
         run: lake env lean -DwarningAsError=true TheoremA.lean
+
+      - name: Verify round bounds and inspect axioms
+        run: lake env lean -DwarningAsError=true MiMCRounds.lean

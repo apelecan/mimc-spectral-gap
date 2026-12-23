@@ -1,6 +1,10 @@
-# Theorem A for cubic MiMC
+# On the Approximate $t$-Wise Independence of MiMC
 
-This repository formalizes **Theorem A** in Lean 4. For every fixed $0 < \beta < 1/4$, two rounds of cubic MiMC contract the squared $L^2$ norm of every mean-zero function by a constant factor, uniformly over all sufficiently large admissible finite fields and all tuple lengths $1 \le k \le q^\beta$. An additive subgroup condition extends the result to exponents below $1/3$.
+[Read the paper](MiMC-revised.pdf) · [LaTeX source](MiMC-revised.tex) · [Verify the proof](#verify-the-proof)
+
+This repository formalizes the round bounds for cubic MiMC (Theorem 1) in [MiMCRounds.lean](MiMCRounds.lean). The proof uses the spectral gap bound (Proposition 5), called **Theorem A** in [TheoremA.lean](TheoremA.lean). The README writes $k$ for the paper's tuple length $t$.
+
+**Theorem A.** For every fixed $0 < \beta < 1/4$, two rounds of cubic MiMC contract the squared $L^2$ norm of every mean-zero function by a constant factor, uniformly over all sufficiently large admissible finite fields and all tuple lengths $1 \le k \le q^\beta$. An additive subgroup condition extends the result to exponents below $1/3$.
 
 ## Corollary — approximate k-wise independence for every admissible field
 
@@ -25,7 +29,7 @@ In particular, **$O(k\log q)$ rounds suffice for $\varepsilon=q^{-k}$**.
 
 **Which exponents are covered?** The all-field statement gives an implicit absolute exponent $\beta_0$. For any fixed $0<\beta<1/4$, including $\beta=0.24$, the same round bound holds for $k\le q^\beta$ once $q$ is sufficiently large, with a constant depending only on $\beta$. The subgroup condition in Theorem A extends this conclusion to fixed $0<\beta<1/3$, with a constant depending on $\beta$ and $\nu$.
 
-**Formalization status.** Lean verifies the spectral gap and energy bounds in Theorem A. The corollary is a mathematical consequence, proved below, and has not been separately formalized in Lean.
+**Lean proof of the corollary.** [`mimc_rounds_all_fields`](MiMCRounds.lean#L296) proves the statement for every admissible field. For sufficiently large fields, [`mimc_rounds_general`](MiMCRounds.lean#L282) proves the range below $1/4$ and [`mimc_rounds`](MiMCRounds.lean#L265) also covers the subgroup condition. [`mimc_pairs`](MiMCRounds.lean#L220) gives the explicit bound for pairs of rounds.
 
 <details>
 <summary>Proof of the corollary</summary>
@@ -165,12 +169,19 @@ lake update
 lake exe cache get
 lake build
 lake env lean -DwarningAsError=true TheoremA.lean
+lake env lean -DwarningAsError=true MiMCRounds.lean
 ```
 
-The last command checks [TheoremA.lean](TheoremA.lean) with warnings treated as errors and prints the axioms used by each theorem. The expected output is
+The default build includes both proofs. The last two commands treat warnings as errors and print the axioms used by the seven declarations. The expected output is
 
 ```text
 'MiMC.Envelope.theorem_A' depends on axioms: [propext, Classical.choice, Quot.sound]
 'MiMC.Envelope.theorem_A_general' depends on axioms: [propext, Classical.choice, Quot.sound]
 'MiMC.Envelope.theorem_A_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MiMC.Envelope.mimc_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MiMC.Envelope.mimc_rounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MiMC.Envelope.mimc_rounds_general' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MiMC.Envelope.mimc_rounds_all_fields' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
+
+The historical [audit log](audit.log) covers the 88 modules through Theorem A. The commands above also check the round bounds in `MiMCRounds.lean`.
