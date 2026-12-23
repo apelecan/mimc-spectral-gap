@@ -1,0 +1,2019 @@
+% !TeX program = pdflatex
+% Standalone source. Run pdfLaTeX until cross-references stabilize.
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools}
+\usepackage[letterpaper,margin=1.14in]{geometry}
+\usepackage{microtype,enumitem,booktabs,array}
+\usepackage[hidelinks,
+ pdftitle={On the Approximate t-Wise Independence of MiMC},
+ pdfauthor={Angelos Pelecanos, Stefano Tessaro, Vinod Vaikuntanathan}]{hyperref}
+\usepackage[capitalize,nameinlink,noabbrev]{cleveref}
+\urlstyle{same}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\widowpenalty=9000
+\clubpenalty=9000
+
+\newcommand{\lead}[1]{\paragraph{#1}}
+\newcommand{\code}[1]{{\small\ttfamily #1}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\F}{\mathbb F_q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Id}{\mathrm{Id}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\HS}{\mathrm F}
+\newcommand{\En}{\mathcal E}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\PP}{\mathsf P}
+\newcommand{\mt}{\mathsf M}
+\newcommand{\law}{\mathcal L}
+\newcommand{\rnd}{\mathsf R}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[thm]{Definition}
+\crefname{thm}{theorem}{theorems}
+\crefname{lem}{lemma}{lemmas}
+\crefname{prop}{proposition}{propositions}
+\Crefname{thm}{Theorem}{Theorems}
+\Crefname{lem}{Lemma}{Lemmas}
+\Crefname{prop}{Proposition}{Propositions}
+
+\title{On the Approximate $t$-Wise Independence of MiMC}
+\author{\href{https://orcid.org/0009-0005-6329-1786}{Angelos Pelecanos} \\ UC Berkeley \and
+\href{https://orcid.org/0000-0002-3751-8546}{Stefano Tessaro} \\ University of Washington \and
+\href{https://orcid.org/0000-0002-2666-0045}{Vinod Vaikuntanathan} \\ MIT and RESI}
+\date{December 23, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $\F$ be a field of $q$ elements, where $q\equiv2\pmod3$.
+We study cubic MiMC with independent uniform round keys.
+In each round, we sample a single key $K\in\F$ and apply
+$x\mapsto(x+K)^3$ to all inputs. How many rounds does it take for
+the outputs on any $t$ distinct inputs to be $\eps$-close in total
+variation distance to those of a uniformly random permutation,
+for a given error $0<\eps<1$?
+
+We show that
+\[
+                     O\!\left(t\log q+\log(1/\eps)\right)
+\]
+rounds suffice. For every fixed $0<\beta<1/4$, our bound holds for
+all sufficiently large prime powers $q\equiv 2\pmod 3$, all
+$1\le t\le q^\beta$ and all $0<\eps<1$. For some absolute
+$\beta_0>0$, the same round bound holds for every prime power $q\equiv2\pmod3$
+and $1\le t\le q^{\beta_0}$. For fields with a suitable additive
+subgroup, the exponent can be taken arbitrarily close to $1/3$.
+
+Our main technical result is a constant spectral gap for a
+symmetrization of two rounds of MiMC. We show how to compare the gap
+at different tuple lengths by arranging the values of an eigenfunction
+in a matrix and studying the correlations of its rows and columns.
+The key estimate specific to MiMC bounds how much the images of a
+sample of field elements reveal about the images of the remaining
+elements. We prove it by counting incidences over a quadratic
+extension of $\F$.
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+\section{Introduction}
+
+How many rounds of a block cipher suffice for its outputs on $t$ distinct
+inputs to be nearly uniform, subject to the outputs being distinct?
+We study this question for the cubic permutation used in MiMC.
+Albrecht, Grassi, Rechberger, Roy and Tiessen~\cite{mimc} introduced
+MiMC to minimize the number of multiplications needed to evaluate a
+block cipher. Its round function adds a key and cubes the result.
+
+Following Liu, Tessaro and Vaikuntanathan~\cite{ltv}, we sample the
+round keys independently and uniformly, using the same keys for all
+$t$ inputs. We can thus absorb fixed round constants into the keys.
+The original MiMC schedule reuses a single master key and is outside
+the scope of our result.
+
+\subsection{Our Result}
+
+We call a prime power $q$ \emph{admissible} if $q\equiv 2\pmod 3$.
+Cubing then permutes the field $\F$ of $q$ elements since $\gcd(3,q-1)=1$.
+For an integer $r\ge0$, let $K_1,\ldots,K_r$ be independent and uniform
+in $\F$. For $a,x\in\F$, define one round $\rnd_a$ and the cipher $F_r$ by
+\[
+ \rnd_a(x)=(x+a)^3,\qquad F_r=\rnd_{K_r}\circ\cdots\circ\rnd_{K_1}.
+\]
+Here $F_0$ is the identity. There is no final key addition.
+
+For $1\le t\le q$, let $\Omega_t$ be the set of ordered $t$-tuples of
+distinct field elements. Its uniform distribution $\pi_t$ is the output
+distribution of a uniform random permutation on any $t$ distinct inputs.
+Write $\law(X)$ for the probability distribution of a random vector $X$.
+The total variation distance between distributions $\mu,\mu'$ on a
+finite set $S$ is $\|\mu-\mu'\|_{\TV}=\tfrac12\sum_{y\in S}|\mu(y)-\mu'(y)|$.
+For $0<\eps<1$, we say $F_r$ is \emph{$\eps$-close to $t$-wise independent}
+if its worst-case error $d_t(r)$ satisfies
+\begin{equation}\label{eq:tv}
+ d_t(r):=\max_{(x_1,\ldots,x_t)\in\Omega_t}
+ \left\|\law\big(F_r(x_1),\ldots,F_r(x_t)\big)-\pi_t\right\|_{\TV}\le\eps.
+\end{equation}
+The randomness in~\eqref{eq:tv} is over the round keys. All logarithms are natural.
+
+\begin{thm}[Main theorem]\label{thm:main}
+There exist absolute constants $C_0,\beta_0>0$ such that for every
+admissible prime power $q$, every integer $1\le t\le q^{\beta_0}$ and
+every $0<\eps<1$, cubic MiMC with independent uniform round keys is
+$\eps$-close to $t$-wise independent after any integer number of rounds
+\begin{equation}\label{eq:rounds}
+                  r\ \ge\ C_0\left(t\log q+\log\frac1\eps\right).
+\end{equation}
+In each of the following ranges there are constants $C,Q>0$ such that
+the same conclusion holds for all integers $1\le t\le q^\beta$ and
+all $0<\eps<1$ with $C$ in place of $C_0$.
+\begin{enumerate}[label=\textup{(\roman*)},itemsep=3pt]
+    \item Fix $0<\beta<1/4$. The bound holds for every admissible
+    $q\ge Q$, where $C,Q$ depend only on $\beta$.
+    \item Fix $0<\beta<1/3$ and $\nu>0$. The bound holds for every
+    admissible $q\ge Q$ for which there exists an additive subgroup
+    $H\le(\F,+)$ satisfying
+    \begin{equation}\label{eq:sub}
+          q^{\beta+\nu}\le |H|,\qquad q^\beta |H|^2\le q^{1-\nu},
+    \end{equation}
+    where $C,Q$ depend only on $\beta,\nu$.
+\end{enumerate}
+\end{thm}
+
+In particular, we can take $\eps=q^{-t}$ and still use $O(t\log q)$
+rounds. Part~(i) allows, for instance, $t\le q^{0.24}$ for all
+sufficiently large admissible fields. The exponent $\beta_0$ for all
+fields is implicit. We explain its dependence on the threshold $Q$
+in \Cref{sec:mainproof}.
+
+To see when part~(ii) applies, write $q=p^d$ for a prime $p$. An additive
+subgroup of $\F$ is a linear subspace over the prime field $\mathbb F_p$.
+If its dimension is $s$, its size is $p^s$, so \eqref{eq:sub} is equivalent
+to $\beta+\nu\le s/d\le (1-\beta-\nu)/2$. For example, if $3\mid d$,
+we can take $s=d/3$ and $\nu=1/3-\beta$ for every fixed $0<\beta<1/3$.
+
+\subsection{Related Work}
+
+Liu, Tessaro and Vaikuntanathan~\cite[\S3]{ltv} studied pairwise
+independence for cubing over binary fields of odd degree. Their
+higher-order results for a family of choices of round permutation leave
+open the behavior of the specific, fixed cube. For $q=2^d$ with odd
+$d\ge3$, Beyne, Leander and Sch\"utt~\cite[Theorem~1 and Fig.~3]{bls}
+consider $m$ cubes followed by an independent final key addition.
+They bound the pairwise error by $q^{-(m-1)/2}$. Applying one more
+fixed cube preserves total variation and gives exactly $m+1$ rounds
+in our convention.
+Our focus is the dependence on growing $t$.
+
+Pelecanos~\cite[Ch.~4]{thesis} studied the prime-field problem by
+character sums. The erratum on p.~16 of the corrected thesis withdraws
+the earlier linear-round claim. We use a different argument.
+The viewpoint of a walk on ordered tuples has precedents in the study
+of almost independent permutations, including the work of Brodsky and
+Hoory~\cite{bh}. Liu, Pelecanos, Tessaro and Vaikuntanathan~\cite{lptv}
+analyzed related walks for networks with random secret substitution
+boxes. Jain et al.~\cite{inverse} studied the walk for the inverse
+permutation and singled out MiMC as a natural case for further study.
+
+\subsection{Overview of the Proof}
+
+\paragraph{From the number of rounds to a spectral gap.}
+Each round acts on all $t$ inputs together, giving a Markov chain on
+$\Omega_t$. Suppose every two rounds reduce the root mean square
+of any mean-zero function under $\pi_t$ by a constant factor. Starting
+from one tuple costs us a factor of at most $\sqrt{|\Omega_t|}$ in
+the bound on total variation distance. Since $|\Omega_t|\le q^t$,
+$O(t\log q)$ rounds suffice to bring this distance below a constant.
+A constant number of additional rounds halves the resulting error
+bound. It remains to prove a constant spectral gap for the
+symmetrization of two rounds, uniformly over the stated range of $t$.
+
+\paragraph{What if the gap decreases?}
+Let $g_k$ denote the gap of this symmetrization on $k$-tuples.
+If $g_k<g_{k-1}$, we can find
+an eigenfunction $f$ witnessing this drop. It averages to zero in
+each of its $k$ coordinates. This makes it difficult to relate $g_k$
+to the earlier gaps. The most natural way of obtaining a function of
+fewer coordinates, namely averaging out one of them, gives us the
+zero function.
+
+Our idea is to retain correlations. Extend $f$ by zero to tuples with
+repeated entries. For two $(k-1)$-tuples $x,y$, let $\E_z$ average over
+a uniform field element $z$ appended to either tuple. Even if
+$\E_z f(x,z)=0$ for every $x$, the correlation
+$\E_z[f(x,z)f(y,z)]$ can be large. The difficulty is that the two
+arguments $x,y$ together may involve more labels than $f$ itself.
+We arrange the values of $f$ in a matrix. To form a row we pick
+one label from each of several pairs. A column specifies the remaining
+coordinates. This choice has a useful consequence. Averaging out
+one label in a pair erases exactly half the rows and leaves the other
+half unchanged.
+
+We use the positive square roots of the row and column Gram matrices
+to measure both correlations. An inequality of Kittaneh~\cite{kittaneh}
+controls how much the two matrices change under the walk. A weighted
+inequality controls their dependence on the labels. We add the same
+small positive constant to each gap and choose the length $k$ minimizing
+the ratio of this shifted gap to a positive decreasing function of the
+length. By giving slightly different weights to the row and
+column correlations we obtain a strict improvement at this minimizing
+length, provided we can rule out one possibility.
+
+\paragraph{What could go wrong?}
+A correlation may depend only on which labels coincide. Such a
+correlation is unchanged under \emph{every} permutation. Its energy
+is zero and it tells us nothing about the spectral gap. To bound this
+part we reveal the images of a sample of labels under the walk. We
+then take two independent walks conditioned on this information.
+The fewer additional labels on which they agree, the smaller the
+contribution of these invariant correlations. The same estimate lets
+us start the argument at every fixed length.
+
+\paragraph{Where does cubing enter?}
+We bound agreement by bounding the probability of prescribed outputs
+on a longer tuple. The main point is that we can do so in a number
+of steps linear in the length $h$ of that tuple. If the walk places
+too much mass on a small set, we interpolate a polynomial vanishing
+on a suitable enlargement of the set. We count its zeros on curves
+obtained by translating and taking cube roots. Eliminating the cube
+roots appears to cost a factor of $3^h$. We pass to a quadratic
+extension and count all $3^h$ choices together. The same factor then
+occurs in the number of choices we average over, and cancels.
+
+\paragraph{Organization.}
+We give the reduction to a spectral gap in \Cref{sec:tv,sec:mainproof}.
+Sections~\ref{sec:field} and~\ref{sec:spread} establish the required
+finite-field estimate. In \Cref{sec:agree} we use it to bound agreement
+and prove a gap for fixed lengths. Sections~\ref{sec:matrix}
+through~\ref{sec:end} give the comparison for growing lengths.
+
+\section{Preliminaries}\label{sec:tv}
+
+We use $t$ for the target tuple length and $k$ for a length that may
+vary in the proof. For nonnegative integers $a,j$, the falling
+factorial $(a)_j=a(a-1)\cdots(a-j+1)$ counts ordered selections of
+$j$ distinct objects from $a$ objects. Thus $(a)_0=1$ and $(a)_j=0$
+if $j>a$. A map on $\F$ acts coordinatewise on tuples. In particular
+$x+a$ adds $a$ to every entry of $x$. We write $\E$
+for expectation and $\E_{x\in S}$ for the uniform average over a finite
+nonempty set $S$. Throughout the proof, $q$ is admissible. Tuple
+lengths, numbers of rounds and numbers of steps are integers.
+
+\subsection{The MiMC Markov Chain}
+
+\begin{definition}[The walk on distinct tuples]
+For $1\le k\le q$, let
+\[
+    \Omega_k=\{(x_1,\ldots,x_k)\in\F^k:x_i\ne x_j\text{ for }i\ne j\},
+    \qquad N_k=|\Omega_k|=(q)_k .
+\]
+Write $\pi_k$ for the uniform distribution on $\Omega_k$. The transition
+operator of one round on real-valued functions on $\Omega_k$ is
+\[
+                 \PP_k f(x)=\E_{a\in\F} f(\rnd_a x).
+\]
+\end{definition}
+In $L^2(\Omega_k,\pi_k)$ we use $\ip f g=\E_{\pi_k}[fg]$ and
+$\|f\|_2^2=\ip f f$. A function is \emph{centered} if $\E_{\pi_k}f=0$.
+Write $T^*$ for the adjoint of an operator $T$ and $\|T\|_0$ for its
+operator norm on centered functions. Since every $\rnd_a$ is a permutation,
+$\pi_k$ is stationary. Both $\PP_k$ and $\PP_k^*$ preserve centered
+functions and are contractions.
+
+\paragraph{Why two rounds?}
+One round gives a uniform output on any single input. On two inputs,
+however, the outputs $y_i=(x_i+a)^3$ determine the difference of the
+inputs. Writing $\mathcal C(x)=x^3$, we have
+\[
+                  \mathcal C^{-1}(y_1)-\mathcal C^{-1}(y_2)=x_1-x_2 .
+\]
+When $q>2$ and $k\ge2$, choose a nonconstant function $h$ of mean zero
+on $\F^\times=\F\setminus\{0\}$ and set
+$f(y)=h(\mathcal C^{-1}(y_1)-\mathcal C^{-1}(y_2))$.
+Then $\PP_k f(x)=h(x_1-x_2)$. Both differences are uniform on
+$\F^\times$ under $\pi_k$. Thus $f$ is centered and
+$\|\PP_k f\|_2=\|f\|_2$. We will instead work with two rounds.
+
+\begin{definition}[Two-round squared singular gap]\label{def:gap}
+We define
+\begin{equation}\label{eq:gap}
+ g_k=1-\|\PP_k^2\|_0^2
+ =1-\sup_{\substack{f\ne0\\ \E_{\pi_k} f=0}}
+      \frac{\sum_{x\in\Omega_k}(\PP_k^2 f(x))^2}
+           {\sum_{x\in\Omega_k}f(x)^2}.
+\end{equation}
+\end{definition}
+
+\subsection{Symmetrizing Two Rounds}
+
+Following the multiplicative reversibilization of a Markov
+chain~\cite{fill}, define the self-adjoint positive semidefinite
+operator $\mt_k=\PP_k^2(\PP_k^2)^*$. We omit the subscript $k$ when
+the length is clear. To describe one step of $\mt_k$, put $T_a x=x+a$
+and write $L_{a,b}=\rnd_b\circ\rnd_a$. The adjoint of pullback by
+a permutation is pullback by its inverse. Thus
+\[
+   (\mt_k f)(x)=\E_{a,b,c,d} f\big(L_{c,d}^{-1}(L_{a,b}(x))\big)
+\]
+for independent uniform $a,b,c,d\in\F$. The two outer cubings cancel, leaving
+\[
+ L_{c,d}^{-1}\circ L_{a,b}
+     = T_{-c}\circ\mathcal C^{-1}\circ T_{b-d}\circ\mathcal C\circ T_a .
+\]
+The shifts $a,b-d,-c$ are independent and uniform. Renaming them
+$a,b,d$ gives the random permutation for one \emph{step} of this walk,
+\begin{equation}\label{eq:step}
+      \sigma_1(x)=\mathcal C^{-1}\big((x+a)^3+b\big)+d,
+           \qquad a,b,d\ \text{independent and uniform in }\F .
+\end{equation}
+We reserve \emph{round} for the original cipher operation $\rnd_a$.
+
+For later use let $Af=\E_{a\in\F} f\circ T_a$ and $Uf=f\circ\mathcal C$.
+Averaging over translations is an orthogonal projection and cubing
+acts by an orthogonal matrix. Setting $S=AUA$ gives
+\begin{equation}\label{eq:factor}
+       \PP=AU,\qquad \PP^2=SU,\qquad \mt=SS^* .
+\end{equation}
+The largest eigenvalue of $\mt_k$ on the mean-zero subspace is
+$\|\PP_k^2\|_0^2=1-g_k$. Write $\Id$ for the identity operator and
+$\Var_{\pi_k}(f)=\|f-\E_{\pi_k}f\|_2^2$ for the variance.
+For $x$ uniform on $\Omega_k$ and an independent step $\sigma_1$,
+the energy $\En(f)$ satisfies
+\begin{equation}\label{eq:poin}
+ \En(f):=\tfrac12\E_{x,\sigma_1}(f(\sigma_1 x)-f(x))^2
+       =\ip f{(\Id-\mt_k)f}\ \ge\ g_k\Var_{\pi_k}(f).
+\end{equation}
+The equality follows by expanding the square and using stationarity.
+The inequality follows from the spectral theorem and is tight on a
+centered eigenfunction for $1-g_k$.
+
+\paragraph{Functions of a permutation.}
+Equivalently, fix $k$ distinct labels and evaluate a uniform permutation
+$\rho$ at them. The resulting tuple is uniform on $\Omega_k$, since
+each tuple has $(q-k)!$ extensions. Pulling back a function of the
+tuple to a function of $\rho$ preserves both variance and energy, with
+a step acting by $\rho\mapsto\sigma_1\circ\rho$. Conversely any function
+depending on at most $k$ specified images can be written this way
+by adding unused labels. Thus $g_k$ is also the best constant in
+\eqref{eq:poin} for all such functions of a permutation. These classes
+are nested as $k$ increases, so $g_{k+1}\le g_k$ for $1\le k<q$.
+Since a single input is uniform after one round, $g_1=1$.
+With the convention $g_0=1$ we obtain
+$1=g_0=g_1\ge g_2\ge\cdots\ge g_q\ge0$.
+
+\begin{lem}[Cancellation at a strict drop]\label{lem:cancel}
+Let $2\le k\le q$. Suppose $g_k<g_{k-1}$ and $f$ is a centered eigenfunction of $\mt_k$
+with eigenvalue $\lambda=1-g_k$. Extend $f$ by zero to tuples with
+repeated entries. For every $1\le i\le k$, fixing all other entries gives
+\[
+       \sum_{z\in\F} f(x_1,\ldots,x_{i-1},z,x_{i+1},\ldots,x_k)=0 .
+\]
+\end{lem}
+\begin{proof}
+Let $A_i f$ be the average of $f$ over the $q-k+1$ valid completions
+of position $i$. Each permutation maps the completions of a tuple
+bijectively to those of its image. Hence
+$A_i\mt_k=\mt_{k-1}A_i$. Uniform completions of a uniform
+$(k-1)$-tuple give a uniform $k$-tuple, so $A_i f$ is centered.
+It satisfies $\mt_{k-1} A_i f=\lambda A_i f$ and must vanish since
+$\lambda>1-g_{k-1}$. The stated sum is $(q-k+1)A_i f$ for distinct
+fixed entries and zero by definition otherwise. This is the projection
+of eigenfunctions along fibers used, for example, by
+Morris~\cite[Proposition~1]{morris}.
+\end{proof}
+From now on, we normalize such an eigenfunction by
+$\E_{x\in\F^k} f(x)^2=1$, with independent uniform coordinates.
+Equivalently, $\sum_{x\in\Omega_k} f(x)^2=q^k$, so
+$\E_{\pi_k} f^2=q^k/N_k$. The eigenfunction equation also holds for
+the zero extension on $\F^k$, because every step preserves collisions.
+
+\section{Proof of the Main Theorem}\label{sec:mainproof}
+
+We now show that $O(t\log q+\log(1/\eps))$ rounds of cubic MiMC with
+independent uniform round keys suffice for $\eps$-approximate
+$t$-wise independence. We use the following technical result, proved
+in Sections~\ref{sec:field} through~\ref{sec:end}.
+
+\begin{prop}[Uniform contraction]\label{prop:gap}
+In each range \textup{(i)} or \textup{(ii)} of Theorem~\ref{thm:main}
+there are $0<c<1$ and $Q$ with the indicated parameter dependence such
+that $g_k\ge c$ for $q\ge Q$ and $1\le k\le q^\beta$.
+Equivalently, for every $f:\Omega_k\to\R$ with $\sum_x f(x)=0$,
+\begin{equation}\label{eq:energy}
+ \sum_{x\in\Omega_k}\left(\frac1{q^2}\sum_{a,b\in\F}
+ f\!\left(\big(((x_i+a)^3+b)^3\big)_{i=1}^k\right)\right)^2
+ \le (1-c)\sum_{x\in\Omega_k}f(x)^2 .
+\end{equation}
+\end{prop}
+
+The finite-sum formulation follows from \eqref{eq:gap} by canceling
+the uniform weights. It makes explicit that the same two keys $a,b$
+are used in all $k$ positions.
+
+\begin{lem}[From two rounds to total variation]\label{lem:tv}
+If $g_t\ge c>0$, then for every $r\ge0$,
+\[
+    4d_t(r)^2\le N_t\exp\big(-c\lfloor r/2\rfloor\big).
+\]
+\end{lem}
+\begin{proof}
+Fix $x\in\Omega_t$. Let $\mu_j$ be the law after $j$ rounds from $x$
+and set $v_j(y)=\mu_j(y)-1/N_t$. We use the standard $L^2$ argument
+for nonreversible chains~\cite[\S2]{fill}. Write $T=\PP_t^2$.
+Uniformity of $\pi_t$ makes the adjoint the transpose, so by
+stationarity $v_{j+2}=T^*v_j$ in column notation.
+
+To see the contraction on distributions directly, put $v=v_j$ and
+$w=T^*v$. Both are centered. By adjointness, Cauchy--Schwarz and
+\eqref{eq:gap},
+\[
+ \left(\sum_y w(y)^2\right)^2
+ =\left(\sum_y (Tw)(y)v(y)\right)^2
+ \le (1-c)\left(\sum_y w(y)^2\right)\left(\sum_y v(y)^2\right).
+\]
+If $w\ne0$, divide by $\sum_y w(y)^2$. The resulting bound also holds
+when $w=0$. Since $1-c\le e^{-c}$ and $\sum_y v_0(y)^2=1-1/N_t\le1$,
+iteration over $m$ pairs gives $\sum_y v_{2m}(y)^2\le e^{-cm}$.
+Hence
+\[
+ 4\|\mu_{2m}-\pi_t\|_{\TV}^2
+   =\left(\sum_y |v_{2m}(y)|\right)^2
+   \le N_t\sum_y v_{2m}(y)^2\le N_t e^{-cm}.
+\]
+A further round averages permutations of $v_{2m}$ and cannot increase
+its $\ell^1$ norm by the triangle inequality. Set $m=\lfloor r/2\rfloor$
+and maximize over $x$ to obtain the claim.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Apply Proposition~\ref{prop:gap} at $k=t$. Since $N_t\le q^t$,
+Lemma~\ref{lem:tv} shows that it suffices to have
+\begin{equation}\label{eq:explicit}
+          c\lfloor r/2\rfloor\ \ge\ t\log q+2\log(1/\eps).
+\end{equation}
+Indeed, this condition gives $4d_t(r)^2\le\eps^2$.
+Let $L=t\log q+\log(1/\eps)\ge\log 2$ and put
+$C_*(c)=4/c+2/\log 2$. If $r\ge C_*(c)L$, then
+\[
+ 2\lfloor r/2\rfloor\ge r-1\ge 4L/c,
+ \qquad
+ c\lfloor r/2\rfloor\ge 2L\ge t\log q+2\log(1/\eps).
+\]
+This proves both large-field assertions with $C=C_*(c)$.
+
+For the all-field assertion, take $\beta=0.24$ in part~(i) and let
+$C,Q$ be the resulting constants. Set
+\[
+ Q_*=\max\{Q,2\},\quad
+ \beta_0=\min\{0.24,\log 2/\log Q_*\},\quad
+ C_0=\max\{C,4+2/\log 2\}.
+\]
+If $q\ge Q$, then $q^{\beta_0}\le q^{0.24}$ and part~(i) applies.
+If $q<Q$, then $q^{\beta_0}<Q_*^{\beta_0}\le2$, so $t=1$.
+One round already makes the output uniform, giving $g_1=1$.
+The same calculation with $c=1$ therefore applies, since
+$C_0\ge C_*(1)$. All constants in this last assertion are absolute.
+\end{proof}
+
+\section{An Incidence Bound for the Cubic Walk}\label{sec:field}
+
+We fix one of the two ranges (i) and (ii) in Theorem~\ref{thm:main}.
+For a tuple length $1\le h\le q$ and an integer $n\ge0$, write
+$\mt_h^n(x,y)$ for the probability of reaching $y$ from $x$ in $n$
+steps of the reversible walk. Let
+\[
+    p_h(n)=\max_{x,y\in\Omega_h}\mt_h^n(x,y).
+\]
+We will bound this probability uniformly over the starting and ending tuples.
+
+\begin{prop}[Spreading in linear time]\label{prop:heat}
+There exists $0<\delta\le 1/4$, depending only on the range parameters,
+such that for every $A_0\ge1$ and every $\eta>0$ there are constants
+$C_1,C_2,Q,h_0$ with the following property. For every $q\ge Q$ in
+the range and every $2\le h\le A_0q^\beta$, there is an integer
+$0\le n\le C_1h$ such that
+\begin{equation}\label{eq:heat}
+    q\,p_h(n)^{1/h}\le \min\{C_2e^{\eta h},q^{1-\delta}\}.
+\end{equation}
+For $h\ge h_0$ the same bound holds with $C_2$ replaced by one.
+\end{prop}
+
+For fixed $h$ this gives an upper bound of $O_h(q^{-h})$ on the
+probability of any particular outcome. As $h$ grows, we still save a
+factor of $q^\delta$ per coordinate. It will be important that we can
+choose $\eta$ arbitrarily small after fixing $\delta$.
+
+We will use the fact that a translation moves an entire tuple along a
+line, whereas applying the inverse cube after a translation moves the
+tuple along a curve. A curve can lie entirely in the zero set of a polynomial.
+We therefore count incidences by assigning each one to either a
+point or a curve, and bound both counts. In Section~\ref{sec:spread}
+we choose the polynomial to vanish wherever the walk puts too much mass.
+
+\subsection{Translation Lines and Cube-Root Curves}
+
+For $x\in\Omega_h$, its translation line is
+$[x]=\{x+c:c\in\F\}$. Since $q\equiv2\pmod 3$, the polynomial $X^2+X+1$ has
+no root in $\F$. Let $\omega$ be a root in the quadratic extension
+$E=\F(\omega)$ and let $\mu=\{1,\omega,\omega^2\}$. This extension
+allows us to consider all three cube roots of a nonzero element of
+$\F$ at the same time. Products of vectors are coordinatewise.
+
+Fix a nonzero polynomial $F\in E[X_1,\ldots,X_h]$ of total degree $d$.
+An \emph{incidence} is a choice of $x\in\Omega_h$, $a\in\mu^h$,
+$Y\in E^h$ and $z\in\F$ such that $F(p)=0$ for $p=ax+Y$.
+We associate two descriptions with each incidence,
+\begin{equation}\label{eq:descriptions}
+    \text{left } (u,a,W)=(x-z,a,Y+az),
+    \qquad
+    \text{right } (Y,z,[x^3]).
+\end{equation}
+If we fix the left description and vary $z$, the point $p=au+W$
+stays fixed. If we fix the right description, we can vary the point
+$x^3$ on its line and choose $a$ independently in each coordinate.
+
+\begin{lem}[Incidence bound]\label{lem:inc}
+We can assign each incidence to one of its two descriptions so that
+every left description receives at most $3h$ incidences and every
+right description receives at most $3^h d$ incidences.
+\end{lem}
+
+Our argument uses a tangent space at each zero of $F$, as in the
+polynomial method for joints of lines~\cite{kss}. A curve may lie
+entirely in the zero set. To deal with this possibility we use the
+lowest nonzero coefficient of a perturbation, an idea related to
+Zhang's definition of intersection multiplicity for
+lines~\cite[\S3]{zhang}. We give the details for the curves that arise
+here.
+
+\begin{proof}
+If some $x_i$ vanishes, we assign the incidence to the left.
+Otherwise the curve through $p$ obtained by varying $x^3$ along
+its line has tangent vector $T$ given by $T_i=a_i/(3x_i^2)$.
+Let $B=(B_1,\ldots,B_h)$, $\tau$ and $s$ be indeterminates.
+Since $F(p+B)$ is a translate of a nonzero polynomial,
+$F(p+\tau B)$ is nonzero. Write
+\[
+    F(p+\tau B)=\tau^m H(B)+\text{terms of higher degree in }\tau,
+    \qquad H\ne0 .
+\]
+Here $H$ is homogeneous of degree $m\ge1$ since $F(p)=0$. Assign the
+incidence to the left if
+\begin{equation}\label{eq:tangent}
+    H(B+sT)=H(B)
+\end{equation}
+as a polynomial identity in $B,s$, and to the right otherwise.
+At a smooth point this simply tests whether $\nabla F(p)\cdot T=0$.
+The polynomial identity also makes sense at singular points.
+
+\paragraph{The left description.}
+Fix $u,a,W$. Then $p$ and $H$ are fixed. The vectors satisfying
+\eqref{eq:tangent} form an $E$-linear subspace, since we can compose
+translations and rescale $s$. The subspace is proper. Indeed,
+invariance in every coordinate direction would let us set the
+coordinates of $B$ to zero one at a time without changing $H$.
+Choose a nonzero linear functional with coefficients $w_1,\ldots,w_h$
+annihilating this subspace.
+At most $h$ choices of $z$ make some $x_i=u_i+z$ zero.
+For all other left assignments we have
+\[
+    \sum_{i=1}^h\frac{w_i a_i}{(u_i+z)^2}=0.
+\]
+Clearing denominators gives a polynomial of degree at most $2h-2$.
+It is nonzero, since substituting $z=-u_i$ for any $i$ with
+$w_i\ne0$ leaves just one nonzero term. This proves the left bound.
+
+\paragraph{The right description.}
+Fix $Y,z$ and a line with representative $v\in\Omega_h$. For
+indeterminates $X=(X_1,\ldots,X_h)$, consider the polynomial
+\[
+    \prod_{\xi\in\mu^h} F(\xi X+Y+\tau B).
+\]
+Multiplying any one coordinate of $X$ by $\omega$ permutes the
+factors. Hence the product is a polynomial in $X_1^3,\ldots,X_h^3$
+with coefficients in $E[B,\tau]$. Substitute $X_i^3=v_i+c$ and
+denote the result by $J(c,B,\tau)$. Its degree in $c$ is at most
+$3^h d$. Moreover, the coefficient of $\tau^{3^h d}$ is the
+$3^h$-th power of the degree-$d$ homogeneous part of $F(B)$.
+Thus $J$ is nonzero even if the curve lies in the zero set of $F$.
+
+Let $J_*(c,B)$ be the coefficient of the lowest power of $\tau$
+with nonzero coefficient in $J$. Fix $c_0\in\F$ and let $x\in\Omega_h$
+be the unique tuple with $x^3=v+c_0$. If any $x_i$ vanishes, no
+incidence at $c_0$ is assigned to the right. Otherwise, put $c=c_0+s$
+and choose formal power series in $E[[s]]$ satisfying
+\[
+    X_i(s)^3=v_i+c_0+s,\qquad
+    X_i(s)=x_i+\frac{s}{3x_i^2}+O(s^2).
+\]
+Indeed, after the constant term, the coefficient of $s^r$ in $X_i(s)^3$
+is $3x_i^2$ times the new coefficient of $X_i(s)$ plus a polynomial in
+earlier ones. We can divide by $3x_i^2$ since $x_i\ne0$ and the
+characteristic is different from three.
+Here $O(s^2)$ denotes a multiple of $s^2$. Substituting $c_0+s$ for
+$c$ is injective. Since the coefficient ring $E[[s]][B]$ is an
+integral domain, $J_*(c_0+s,B)$ is the product of the lowest nonzero
+coefficients in $\tau$ of the individual factors.
+
+Consider the factor $F(aX(s)+Y+\tau B)$ for a right assignment $a$.
+At $s=0$ it starts with $\tau^m H(B)$. Suppose its lowest nonzero
+coefficient in $\tau$ remains nonzero at $s=0$. Then the lowest
+power of $\tau$ is $m$, and its coefficient specializes to $H(B)$.
+Set $s=\tau u$ for a new indeterminate $u$. The coefficient of
+$\tau^m$ must still be $H(B)$, since terms involving $s$ in that
+coefficient now contribute only to higher powers of $\tau$.
+On the other hand,
+\[
+ aX(\tau u)+Y+\tau B=p+\tau(B+uT)+O(\tau^2),
+\]
+so the same coefficient is $H(B+uT)$. This contradicts the failure
+of~\eqref{eq:tangent}. Thus each right assignment contributes a
+factor of $s$ to the lowest nonzero coefficient. If there are $e(c_0)$
+such assignments at $c_0$, then $s^{e(c_0)}$ divides $J_*(c_0+s,B)$.
+
+Fix one nonzero coefficient $P(c)$ of $J_*$ as a polynomial in $B$.
+Taking that coefficient in the divisibility statement shows that
+$(c-c_0)^{e(c_0)}$ divides $P(c)$ for every $c_0\in\F$. Consequently
+$\sum_{c_0\in\F}e(c_0)\le\deg P\le 3^h d$.
+\end{proof}
+
+For a fixed right description there are $q3^h$ candidate pairs
+$(x,a)$, counting choices of $a$ separately. At most a fraction $d/q$
+of these candidates give incidences assigned to the right. Thus the
+factor $3^h$ in the degree bound disappears.
+
+\subsection{A Distribution of Offsets}\label{sec:offsets}
+
+The walk itself uses the unique cube root in $\F$. To make use of
+all choices of $a$ in the incidence bound, we introduce an auxiliary
+offset $Y$ in $E^h$. The left description uses $Y+az$ and the right
+one uses $Y$. We want the two corresponding weights to have large
+overlap for many shifts $z$, while keeping their support small.
+In this subsection and Section~\ref{sec:spread} we use counting measure,
+so $\ip f g=\sum_x f(x)g(x)$ and $\|f\|_2^2=\sum_x f(x)^2$.
+Write $\supp f=\{x:f(x)\ne0\}$ for the support of $f$ and $\one_B$ for
+the indicator of a set $B$.
+
+\begin{lem}[Offsets with large overlap]\label{lem:tent}
+Let $0<\alpha\le 10^{-3}$, $2\le h\le\alpha q/1000$ and
+$s=\lceil192h/\alpha\rceil$. We can take $D_h=h^4$ or, if there is
+an additive subgroup $H$ of size at least $256h/\alpha+1$, we can
+take $D_h=h|H|^2$. In either case there are a set $S_0\subseteq\F$
+of size at least $s$ and a nonnegative unit vector $\psi$ on $E^h$
+such that
+\begin{equation}\label{eq:tent}
+  \begin{aligned}
+    \sum_{Y\in E^h}\psi(Y+az)\psi(Y)&\ge\tfrac12
+       &&(a\in\mu^h,\ z\in S_0),\\
+    |\supp\psi|&\le\left(\frac{3\cdot10^8 D_h}{h\alpha^2}\right)^h .
+  \end{aligned}
+\end{equation}
+\end{lem}
+
+\begin{proof}
+In the basis $1,\omega$ of $E$ over $\F$, each entry of $az$ has
+both coordinates in $\{0,z,-z\}$ since $\omega^2=-1-\omega$.
+For the subgroup bound take $S_0=H$ and let $\psi$ be the normalized
+indicator of $H^{2h}$ in these coordinates. The overlap is one and
+the support has size $|H|^{2h}$.
+
+For the general bound, write $p$ for the characteristic of $\F$.
+Since $1<s\le q$, we can choose an $\mathbb F_p$-subspace $V$ of
+size $v$ with $v<s\le pv$ and an element $e\in\F\setminus V$.
+Put
+\[
+    L=\lceil s/v\rceil,\quad S_0=V+\{0,\ldots,L-1\}e,\quad
+    R=4L(\lfloor\sqrt h\rfloor+1).
+\]
+The $L$ cosets are distinct since $L\le p$, so $s\le |S_0|=Lv<2s$.
+We smooth the indicator of a longer sequence of cosets by setting
+\[
+    B=V+\{0,\ldots,R-1\}e,\qquad
+    f(x)=\sum_{j=0}^{R-1}\one_B(x+je).
+\]
+Summing over $x$ gives $\sum_x f(x)=R|B|$. Each point of $\supp f$
+lies in $V+ie$ for some $-(R-1)\le i\le R-1$, so
+$\supp f\subseteq B\cup(B-Re)$ even when $R>p$.
+By Cauchy--Schwarz, $\|f\|_2^2\ge R^2|B|/2$. On the other hand,
+\[
+    f(x+e)-f(x)=\one_B(x+Re)-\one_B(x),
+\]
+whose squared norm is at most $2|B|$. Write $z\in S_0$ as $v_0+je$
+with $v_0\in V$ and $0\le j<L$. Translation invariance under $V$
+and the triangle inequality give
+\[
+   \|f(\cdot+z)-f\|_2^2\le j^2\|f(\cdot+e)-f\|_2^2
+     \le 2L^2|B|\le \frac{\|f\|_2^2}{2h},
+\]
+where the last inequality uses $R\ge4L\sqrt h$.
+The same holds for $-z$. After normalization, the inner product of
+$f$ with any such translate is at least $1-1/(4h)$.
+
+Taking $\psi$ to be the product of $2h$ copies of $f/\|f\|_2$ gives
+overlap at least $(1-1/(4h))^{2h}\ge1/2$. Finally,
+$|\supp f|\le2Rv\le 32s\sqrt h$. It follows that
+\[
+    |\supp\psi|\le (4096hs^2)^h
+       \le \left(3\cdot10^8 h^3/\alpha^2\right)^h ,
+\]
+where we used $\alpha s\le256h$. This proves the claim for $D_h=h^4$.
+\end{proof}
+
+\section{Spreading in a Linear Number of Steps}\label{sec:spread}
+
+We now prove Proposition~\ref{prop:heat}. If the walk is concentrated
+on a small set, we construct a low-degree polynomial that vanishes
+on copies of the set multiplied by cube roots of unity and translated
+by the offsets of Section~\ref{sec:offsets}. The incidence bound then
+forces the squared norm of the distribution to decrease.
+We will also need a preliminary estimate for short tuples, for which
+starting the iteration from a point mass would take too many steps.
+
+\subsection{Contraction above a Threshold}
+
+\begin{lem}[Contraction above the threshold]\label{lem:drop}
+Under the hypotheses of Lemma~\ref{lem:tent}, put
+$V_0=(\alpha^3q/(10^{12}D_h))^h$. For every probability vector $v$
+on $\Omega_h$,
+\begin{equation}\label{eq:drop}
+    \|v\|_2^2>\frac{1}{\alpha V_0}
+       \quad\Longrightarrow\quad
+    \|\mt_h v\|_2^2\le\sqrt\alpha\,\|v\|_2^2.
+\end{equation}
+\end{lem}
+
+\begin{proof}
+Suppose $b=\|v\|_2^2>1/(\alpha V_0)$. Recall that $S=AUA$ and
+$\mt_h=SS^*$. Let $f=S^*v$ and keep only the large entries of
+$\mt_h v$ by setting $w=(\mt_h v)\one_{\{\mt_h v>\alpha b\}}$.
+Both $w$ and $f$ are nonnegative, translation invariant and have
+squared norm at most $b$. Since $\mt_h v$ has mass one, we have
+$|\supp w|\le 1/(\alpha b)<V_0$, and the discarded entries contribute
+at most $\alpha b$ to its squared norm. Thus
+\begin{equation}\label{eq:heavy}
+     \|\mt_h v\|_2^2\le \alpha b+\ip w{Sf}
+        =\alpha b+\sum_{x\in\Omega_h}w(x)f(x^3),
+\end{equation}
+where the equality uses $A^*=A$, $Aw=w$ and $Af=f$.
+
+Take $\psi,S_0$ as in Lemma~\ref{lem:tent} and choose $a\in\mu^h$
+and $z\in S_0$ uniformly and independently. In the following sums
+$x$ ranges over $\Omega_h$ and $Y$ over $E^h$. By \eqref{eq:tent},
+\begin{equation}\label{eq:weighted}
+    \frac12\sum_x w(x)f(x^3)
+       \le \E_{a,z}\sum_{x,Y}
+       \underbrace{w(x)\psi(Y+az)}_{L}
+       \underbrace{f(x^3)\psi(Y)}_{R}.
+\end{equation}
+Each factor has squared norm at
+most $b$ in this combined measure, since $\psi$ has norm one and
+cubing permutes $\Omega_h$.
+
+\paragraph{Choosing the polynomial.}
+If $L\ne0$, then $p=ax+Y=a(x-z)+(Y+az)$ belongs to
+\[
+    \{au+W:a\in\mu^h,\ u\in\supp w,\ W\in\supp\psi\}
+\]
+by translation invariance of $w$. Let $J=\lfloor\alpha q/(64h)\rfloor$.
+Since $\alpha q\ge1000h$, we have $J\ge\alpha q/(128h)$. The size
+of the displayed set is at most
+\[
+    3^h|\supp w|\,|\supp\psi|
+    <\left(\frac{9\cdot10^8\alpha q}{10^{12}h}\right)^h
+    <J^h.
+\]
+There are $J^h$ monomials in $h$ variables of individual degrees
+less than $J$. Requiring a linear combination of them to vanish on
+the set gives fewer homogeneous equations than unknowns. Hence
+there is a nonzero polynomial $F$ vanishing on the set, of total
+degree $d\le hJ\le\alpha q/64$.
+
+\paragraph{Applying the incidence bound.}
+Assign each term with $L\ne0$ in \eqref{eq:weighted} to the left or
+right as in Lemma~\ref{lem:inc}. For fixed left data $(u,a,W)$ the
+factor $L=w(u)\psi(W)$ is constant over $z\in S_0$. At most $3h$ of
+these choices are assigned to the left, so the squared norm of $L$
+on this part is at most $(3h/|S_0|)b\le\alpha b/64$.
+
+For fixed right data $(Y,z,[x^3])$ the factor $R$ is constant on
+the $q3^h$ choices of $x,a$, by translation invariance of $f$.
+At most $3^h d$ of them are assigned to the right, so the squared
+norm of $R$ on this part is at most $(d/q)b\le\alpha b/64$.
+In both counts all choices have the same weight. Cauchy--Schwarz
+on each part, using the full norm for the other factor, gives
+\[
+    \E_{a,z}\sum_{x,Y}LR\le 2\sqrt{\alpha b/64}\sqrt b
+        =\tfrac14\sqrt\alpha\,b.
+\]
+Combining \eqref{eq:heavy} and \eqref{eq:weighted} now gives
+$\|\mt_hv\|_2^2\le(\alpha+\sqrt\alpha/2)b\le\sqrt\alpha\,b$.
+\end{proof}
+
+\subsection{A Preliminary Bound for Short Tuples}
+
+We can count paths directly when the tuple is short. The key
+observation is that a linear dependence among the rows of the
+Jacobian of the path equations puts a restriction on the first
+shift of \emph{every} step.
+
+\begin{lem}[Initial spreading]\label{lem:initial}
+For every admissible $q$ and $2\le h\le q/10$,
+\[
+    p_h(2h)\le q^{-h}\exp(20h^2).
+\]
+In particular, for each fixed $h\ge2$, $2h$ steps suffice to bound
+every transition probability by $O_h(q^{-h})$.
+\end{lem}
+
+\begin{proof}
+Set $n=2h$ and fix $x,y\in\Omega_h$. We record the $n$ triples
+$(a_i,b_i,d_i)$ of shifts and the $n+1$ states $x_0,\ldots,x_n$,
+writing $x_i=(x_{i,1},\ldots,x_{i,h})$.
+By \eqref{eq:step} the equations for a path from $x$ to $y$ are
+\begin{equation}\label{eq:path}
+    (x_{i+1,j}-d_i)^3-(x_{i,j}+a_i)^3-b_i=0,\qquad
+    x_0=x,\quad x_n=y,
+\end{equation}
+where $0\le i<n$ and $1\le j\le h$. Each sequence of shifts determines
+the path uniquely. Including the endpoints as variables, we have
+$N=3n+(n+1)h$ variables and $M=nh+2h$ equations. In particular,
+$N-M=5h$. We call a solution regular if the Jacobian has full row rank.
+
+\paragraph{Paths with a row dependence.}
+In a nonzero linear dependence of the Jacobian rows, write
+$c_i=(c_{i,1},\ldots,c_{i,h})$ for the multipliers of the cubic
+equations at step $i$. Looking at the column for $b_i$
+gives $\sum_j c_{i,j}=0$. Looking at each intermediate state shows
+that the contributions of the two adjacent steps agree up to sign.
+More precisely, there are vectors $\lambda_0,\ldots,\lambda_n\in\F^h$
+such that for every step $i$,
+\begin{equation}\label{eq:variation}
+    \lambda_{i,j}=3(x_{i,j}+a_i)^2c_{i,j},\qquad
+    \lambda_{i+1,j}=3(x_{i+1,j}-d_i)^2c_{i,j}.
+\end{equation}
+The multipliers of the two endpoint constraints $x_0-x=0$ and
+$x_n-y=0$ are $\lambda_0$ and $-\lambda_n$.
+
+Since $x_i$ has distinct entries, at most one coefficient
+$3(x_{i,j}+a_i)^2$ vanishes. The remaining entries of $c_i$ are
+determined by $\lambda_i$, and their sum determines any missing
+entry. Thus on the subspace $\sum_j c_{i,j}=0$ the map from $c_i$
+to $\lambda_i$ is injective. The same holds for the map to
+$\lambda_{i+1}$. If $\lambda_0=0$, forward induction forces all
+multipliers to vanish. Also, $\lambda_i\ne0$ forces $c_i\ne0$
+and hence $\lambda_{i+1}\ne0$. Once a nonzero $\lambda_0$ is fixed,
+the current pair $(x_i,\lambda_i)$ and the three shifts determine
+$x_{i+1}$ by~\eqref{eq:path}, then $c_i$ and $\lambda_{i+1}$ uniquely
+by~\eqref{eq:variation} and $\sum_j c_{i,j}=0$, whenever a dependence
+with these data exists.
+
+For fixed $x_i,\lambda_i$ with $\lambda_i\ne0$, the first shift
+$a_i$ must be a root of the polynomial
+\[
+    P(Z)=\sum_{j=1}^h\lambda_{i,j}
+                  \prod_{k\ne j}(x_{i,k}+Z)^2 .
+\]
+Indeed, \eqref{eq:variation} gives
+$P(a_i)=3(\sum_j c_{i,j})\prod_k(x_{i,k}+a_i)^2=0$, including when
+one of the factors vanishes. Evaluating at $-x_{i,j}$ for any
+$j$ with $\lambda_{i,j}\ne0$ shows that $P$ is nonzero. Thus there
+are at most $2h$ choices for $a_i$ and at most $q^2$ choices for
+$b_i,d_i$. We count these necessary conditions alone, ignoring the
+remaining Jacobian columns and the target $y$. Starting with at most
+$q^h$ choices of $\lambda_0$ and
+repeating this argument bounds the number of nonregular paths from
+above, since a path with several dependences can only be overcounted.
+The resulting bound is
+\[
+    q^h(2h q^2)^n=(2h)^{2h}q^{5h}.
+\]
+
+\paragraph{Regular paths.}
+Let $X$ denote the vector of all $N$ variables. Write $G(X)$ for
+the left sides of \eqref{eq:path} after moving all terms to the left,
+and $DG(X)$ for the Jacobian. For a solution $w$, form an
+$M\times N$ divided-difference matrix $B_w(X)$ satisfying
+\[
+    G(X)-G(w)=B_w(X)(X-w),\qquad B_w(w)=DG(w).
+\]
+This is the determinant interpolation argument associated with
+multivariate B\'ezoutians (see, e.g.,~\cite[Definition~1.1]{bezout}).
+For the present equations each entry has degree at most two.
+Indeed, for each cube of a linear form $u$ we use
+\[
+    u(X)^3-u(w)^3
+    =\big(u(X)^2+u(X)u(w)+u(w)^2\big)\big(u(X)-u(w)\big).
+\]
+The linear terms give constant entries.
+
+At every regular solution $w$, choose a set $I$ of $M$ columns on
+which $DG(w)$ is nonsingular. Group solutions by $I$ and by their
+values outside $I$. There are at most $2^Nq^{N-M}$ groups. In one
+group, let $P_w(X)$ be the determinant of the columns $I$ of $B_w(X)$.
+It is nonzero at $w$. For any other solution $v$ in the group,
+$B_w(v)(v-w)=0$ and $v-w$ is nonzero and supported on $I$, so
+$P_w(v)=0$. Evaluating at the solutions shows that these polynomials
+are linearly independent. They lie in the space of polynomials in $N$
+variables of total degree at most $2M$, whose monomial basis has size
+$\binom{N+2M}{N}\le 2^{N+2M}$. Multiplying by the group count and using
+$2^{2N+2M}\le16^N$ gives at most $16^N q^{N-M}$ regular paths.
+
+Finally there are $q^{3n}=q^{6h}$ equally likely sequences of shifts.
+Combining the two counts gives
+\[
+    \mt_h^{2h}(x,y)
+       \le q^{-h}\big((2h)^{2h}+16^{2h^2+7h}\big)
+       \le q^{-h}e^{20h^2}.
+\]
+For the last inequality use $2h\le e^{2h}$, $16\le e^{7/2}$ and
+$h\ge2$, so each term in parentheses is at most $e^{20h^2-1}$.
+\end{proof}
+
+\subsection{Choosing the Number of Steps}
+
+\begin{proof}[Proof of Proposition~\ref{prop:heat}]
+Choose $0<\delta\le1/16$ so that $8\delta\le1-4\beta$ in case (i)
+and $8\delta\le\nu$ in case (ii). Given $A_0\ge1$ and $\eta>0$, put
+\[
+    \gamma=\min\{\delta,\eta/8\},\qquad L=\min\{h,\log q\},\qquad
+    \alpha=10^{-3}e^{-\gamma L},\qquad M=\min\{e^{\eta h},q^{1-\delta}\}.
+\]
+We first consider $h_0\le h\le A_0q^\beta$ with $h_0\ge2$ and $q$
+large enough that
+\[
+    10^{24}h^4\le e^{\eta h/2},\qquad 10^{24}A_0^4\le q^\delta .
+\]
+The first inequality holds for every $h\ge h_0$ once $h_0$ is large
+enough. The second gives
+\[
+    1000h/\alpha=10^6h e^{\gamma L}
+       \le q^{\beta+2\delta}\le q .
+\]
+Thus Lemma~\ref{lem:drop} applies with $D_h=h^4$. In case (ii),
+\eqref{eq:sub} gives
+$256h/\alpha+1\le q^{\beta+2\delta}\le |H|$,
+so we can take $D_h=\min\{h^4,h|H|^2\}$. In both cases,
+\[
+    D_h\le h^4,\qquad D_h\le A_0^4q^{1-8\delta}.
+\]
+Indeed, in case (i) use $h^4\le A_0^4q^{4\beta}$, and in case (ii)
+use $h|H|^2\le A_0q^{1-\nu}$. This explains the two ranges of $\beta$.
+
+The two bounds on $D_h$ give, respectively,
+\[
+ \begin{aligned}
+    10^{24}D_he^{4\gamma L}
+      &\le e^{\eta h/2}e^{\eta h/2}=e^{\eta h},\\
+    10^{24}D_he^{4\gamma L}
+      &\le q^\delta q^{1-8\delta} q^{4\delta}
+       =q^{1-3\delta}\le q^{1-\delta}.
+ \end{aligned}
+\]
+Thus $10^{12}D_h/\alpha^4=10^{24}D_he^{4\gamma L}\le M$.
+Consequently the threshold $1/(\alpha V_0)$ in Lemma~\ref{lem:drop}
+is at most $(10^{12}D_h/(\alpha^4q))^h\le(M/q)^h$.
+
+By $1000h/\alpha\le q$ we have $10h\le q$. Start at any point.
+After $2h$ steps the squared norm of its distribution is at most
+$q^{-h}e^{20hL}$. For $h\le\log q$ this
+follows from Lemma~\ref{lem:initial}, since a probability vector has
+squared norm at most its largest entry. For $h>\log q$ use the trivial
+bound one. While the squared norm exceeds $(M/q)^h$, each further step
+multiplies it by at most $\sqrt\alpha\le e^{-\gamma L/2}$. Once below
+the target, it cannot increase, since the walk averages permutations.
+Either the target is reached within the next $\lceil40/\gamma\rceil h$
+steps or the contraction applies at every one of those steps, giving
+a squared norm at most $q^{-h}e^{20hL}e^{-20hL}\le(M/q)^h$.
+Thus the bound holds at $n_0=(2+\lceil40/\gamma\rceil)h$ for every
+starting point. By symmetry,
+\[
+    \mt_h^{2n_0}(x,y)
+       =\sum_z\mt_h^{n_0}(x,z)\mt_h^{n_0}(y,z)
+       \le (M/q)^h
+\]
+by Cauchy--Schwarz. This proves \eqref{eq:heat} with $C_2=1$ for
+$h\ge h_0$.
+
+For $2\le h<h_0$ take $n=2h$. Lemma~\ref{lem:initial} gives
+$q\,p_h(n)^{1/h}\le e^{20h}\le e^{20h_0}$. We may increase $Q$
+so that $10h_0\le q$ and $e^{20h_0}\le q^{1-\delta}$ for $q\ge Q$.
+We may therefore take $C_1=2(2+\lceil40/\gamma\rceil)$ and
+$C_2=e^{20h_0}$ for the full range of lengths.
+\end{proof}
+
+\section{What the Images of a Sample Reveal}\label{sec:agree}
+
+For an integer $n\ge0$, let $\sigma$ be the composition of $n$
+independent copies of the single step $\sigma_1$ in~\eqref{eq:step}.
+Suppose we are given the images under $\sigma$ of $m\ge1$ field
+elements. How well can we predict the image of
+another element? To study this question, we run the walk twice,
+conditioning the second walk on the images revealed by the first.
+
+Let $W\in\F^m$ be a list of labels independent of $\sigma$, and
+reveal $Y=\sigma W$. Conditional on $W,Y$, draw $\tau$ independently
+from the same conditional law as $\sigma$. Equivalently, sample a
+uniform sequence of $n$ shift triples among those sending $W$ to $Y$.
+This retains the multiplicities of permutations induced by different
+sequences. We use $\E[\,\cdot\mid W=w]$ for this experiment with any
+fixed list $w$, allowing repetitions. Define
+\[
+       \varphi=\sigma^{-1}\tau,\qquad
+       N=|\{x\in\F:\sigma x=\tau x\}|=|\{x\in\F:\varphi x=x\}|.
+\]
+Thus $N$ counts the fixed points of the relative permutation $\varphi$.
+The two walks agree on all labels in $W$. We bound the moments of
+their total number of agreements.
+
+\begin{lem}[Conditional agreement]\label{lem:sample}
+Fix either range in Theorem~\ref{thm:main}. There is a constant
+$0<\delta_1\le1/4$ such that for every $\eta_1>0$ there are
+$C,m_0,Q$ with the following property. For $q\ge Q$ in the chosen
+range and $m_0\le m\le4q^\beta$, there is a common integer
+$0\le n\le Cm$ such that, for every $W\in\F^m$ and $0\le j\le m$,
+\begin{equation}\label{eq:sample}
+       \E[N^j\mid W]\le
+       \big(\min\{e^{\eta_1 m},q^{1-\delta_1}\}\big)^j .
+\end{equation}
+The list $W$ may have repeated entries.
+\end{lem}
+
+\begin{proof}
+Fix the list $W$ and let $s$ be its number of distinct labels.
+For $s<h\le q$ put $a=h-s$. Fix an ordered list of $a$ distinct labels
+outside $W$. Write $p_y=\Pr[Y=y\mid W]$. Given $Y=y$ with $p_y>0$
+and the second permutation $\tau$,
+agreement on these $a$ labels prescribes the images under $\sigma$
+of all $h$ labels. Its conditional probability is at most
+$p_h(n)/p_y$, since $\sigma$ and $\tau$ are conditionally independent
+and the event prescribing all $h$ images already specifies $Y=y$.
+Averaging $1/p_y$ over $Y$ gives the number of possible reveals,
+at most $q^s$. Summing over the ordered lists of $a$ labels gives
+\begin{equation}\label{eq:fall}
+       \E[(N-s)_a\mid W]\le (q-s)_a q^s p_h(n)\le q^h p_h(n).
+\end{equation}
+
+We choose $h$ large enough that revealing the first $s$ images costs
+only a small fraction of the saving in Proposition~\ref{prop:heat}.
+Set $\delta_1=\delta/4$ for the $\delta$ of that proposition.
+Choose an integer $K>2+4/\delta$, so $K\delta\ge4$, and put
+\[
+       h=Km,\qquad
+       L=\min\{e^{\eta_1 m/2},q^{1-\delta/2}\}.
+\]
+For sufficiently large $q,m$ we have $h\le q$, $2h\le L$, and
+$8L\le\min\{e^{\eta_1 m},q^{1-\delta_1}\}$. Indeed
+$2h\le8Kq^\beta$ with $\beta<1-\delta/2$, and $e^{\eta_1 m/2}$
+eventually dominates $2Km$.
+
+Apply Proposition~\ref{prop:heat} with $A_0=4K$ and
+$\eta=\eta_1/(4K)$. Increase $m_0$ so that $h=Km\ge h_0$, which lets
+us take $C_2=1$. We obtain a single time $n\le C_1h=Cm$, independent
+of the list $W$, with
+\[
+      q\,p_h(n)^{1/h}\le\min\{e^{\eta_1 m/4},q^{1-\delta}\}.
+\]
+The $h$-th power of the left side is $q^h p_h(n)$. The exponential
+bound raised to this power is at most $e^{(\eta_1m/2)(h-m)}$ since
+$h\ge2m$. The field-size bound is at most $q^{(1-\delta/2)(h-m)}$
+since $(1-\delta)K\le(1-\delta/2)(K-1)$. Thus
+$q^h p_h(n)\le L^{h-m}\le L^a$, as $s\le m$ and $L\ge1$.
+
+For $1\le j\le m\le a$ we claim
+\begin{equation}\label{eq:moment}
+      N^j\le (4L)^j\left(1+\frac{(N-s)_a}{L^a}\right).
+\end{equation}
+If $N-s\le3L$, then $N\le4L$ since $s\le h\le L$. Otherwise
+$N>3L$ and each factor in $(N-s)_a$ is at least $N-h+1>N/2$.
+As $a\ge j$, this gives $(N-s)_a/L^a\ge(N/(4L))^j$.
+Taking expectations and using~\eqref{eq:fall} gives
+$\E[N^j\mid W]\le2(4L)^j\le(8L)^j$, as required. The case $j=0$
+is immediate.
+\end{proof}
+
+\subsection{Two Prediction Inequalities}
+
+For a real matrix $D$, write $D^*$ for its transpose and
+$\|D\|_{\op}$ for its Euclidean operator norm. For two matrices of
+the same shape, the Frobenius inner product and norm are given by
+$\ip D B_{\HS}=\tr(D^*B)$ and $\|D\|_{\HS}^2=\ip D D_{\HS}$,
+where $\tr$ denotes the trace.
+
+Fix an integer $\ell\ge1$. Let $e_X$ denote the standard basis vector
+indexed by $X\in\F^\ell$. For a permutation $\rho$ of $\F$, define
+the permutation matrix $U_\rho$ by $U_\rho e_X=e_{\rho X}$.
+Thus $U_\rho$ acts on column vectors by pushforward, so right
+multiplication of a matrix by $U_\rho$ replaces its column $X$
+by its column $\rho X$.
+We encode the conditional law of the walk by its mean matrix
+\[
+                    \overline U=\E[U_\sigma\mid W,Y].
+\]
+The squared Frobenius norm of $\overline U$ is the conditional
+expected number of lists on which the two walks agree. Indeed,
+$U_\rho U_{\rho'}=U_{\rho\circ\rho'}$ and $U_\rho^*=U_{\rho^{-1}}$,
+so conditional independence gives
+\[
+      \overline U^*\overline U=\E[U_\varphi\mid W,Y],\qquad
+      \E\|\overline U\|_{\HS}^2=\E N^\ell ,
+\]
+since the trace counts ordered lists of fixed points, with repetitions.
+
+\begin{lem}[Prediction inequalities]\label{lem:test}
+Suppose the entries of $W$ are independent and uniform. Let $D_W,J_W$
+be real matrices of the same shape with columns indexed by $\F^\ell$
+and $\E\|D_W\|_{\HS}^2=1$. All matrix families in this lemma may
+depend on the list indexing them and on a common finite-valued
+random variable independent of $(W,\sigma,\tau)$. Then
+\begin{align}
+ \left|\E\ip{D_Y U_\sigma}{J_W}_{\HS}\right|^2
+     &\le (\E N^\ell)\,\E\|D_Y^*J_W\|_{\HS}^2, \label{eq:test1}\\
+ \left|\E\ip{D_Y U_\sigma}{J_W}_{\HS}\right|^2
+     &\le \E\ip{J_W}{J_W U_\varphi}_{\HS}. \label{eq:test2}
+\end{align}
+If $J_W=V_W B_W$ with $\|V_W\|_{\op}\le1$, the right side of
+\eqref{eq:test2} may use $B_W$ in place of $J_W$.
+\end{lem}
+
+\begin{proof}
+Conditioning on $W,Y$ and the auxiliary randomness allows us to
+replace $U_\sigma$ by $\overline U$ in the expectation. We can now apply
+Cauchy--Schwarz in two ways. Pairing $\overline U$ with $D_Y^*J_W$ gives
+\eqref{eq:test1}. For~\eqref{eq:test2}, pair $D_Y$ with
+$J_W\overline U^*$. Conditional on $\sigma$, the list $Y=\sigma W$
+has independent uniform entries. Thus $\E\|D_Y\|_{\HS}^2=1$, and
+cyclicity of trace gives
+\[
+        \E\|J_W \overline U^*\|_{\HS}^2
+        =\E\tr(J_W^*J_W\overline U^*\overline U)
+        =\E\ip{J_W}{J_W U_\varphi}_{\HS}.
+\]
+The last assertion follows from
+$\|V_W B_W \overline U^*\|_{\HS}\le\|B_W \overline U^*\|_{\HS}$.
+\end{proof}
+
+\subsection{A Spectral Gap for Fixed Lengths}
+
+\begin{prop}[Fixed lengths]\label{prop:fixed}
+For each fixed integer $j\ge1$ there are $c_j>0$ and $Q_j$ such that
+$g_j\ge c_j$ for every admissible $q\ge Q_j$.
+\end{prop}
+
+\begin{proof}
+We proceed by induction on $j$. The case $j=1$ follows from $g_1=1$.
+Suppose $j\ge2$. By induction, it suffices to consider the case
+$g_j<g_{j-1}$ and $g_j\le1/2$. Take the eigenfunction $f$ of
+Lemma~\ref{lem:cancel}, normalized so that
+$\sum_{x\in\F^j}f(x)^2=q^j$. Write $\lambda=1-g_j$.
+
+We first bound $f$ pointwise. For $q\ge10j$, Lemma~\ref{lem:initial}
+and $|z|\le z^2+1$ give, on $\Omega_j$,
+\[
+       \lambda^{2j}|f(x)|\le \mt_j^{2j}(|f|)(x)
+       \le p_j(2j)\sum_y f(y)^2+1\le e^{20j^2}+1 .
+\]
+Since $\lambda\ge1/2$ and $f$ vanishes on collisions, we have
+$|f(x)|\le K_j:=e^{50j^2}$ everywhere.
+
+\paragraph{Separating labels.}
+For a tuple $B$ and a label $x$, write $(B,x)$ for their concatenation.
+Choose a uniform block $B\in\F^{j-1}$ and an independent affine
+map $L(z)=az+c$ with $a,c$ independent uniform field elements.
+We allow $a=0$. The probe associated with $(B,L)$ is the function
+\[
+                       P_{B,L}(x)=f(LB,Lx).
+\]
+For any distinct $x,y$ we have
+\[
+           \E_{B,L}\big(P_{B,L}(x)-P_{B,L}(y)\big)^2=2 .
+\]
+Indeed, when $a\ne0$ we can replace $LB$ by an independent uniform
+block, and when $a=0$ the difference is zero for either block. Now
+$(Lx,Ly)$ is uniform on $\F^2$, since $(a,c)\mapsto(Lx,Ly)$ is a
+bijection. The identity follows by expanding the square, using the
+normalization and cancellation in the last coordinate.
+Consequently, with $d=1/(4K_j^2)$,
+\[
+              \Pr\{|P_{B,L}(x)-P_{B,L}(y)|>1\}\ge d ,
+\]
+since the squared difference is at most $4K_j^2$ everywhere.
+
+\paragraph{Preserving probes.}
+When $a\ne0$, the conjugate $L\circ\sigma_1\circ L^{-1}$ has the
+law of $\sigma_1$. Indeed, the three shifts in~\eqref{eq:step}
+transform from $(a',b',d')$ to $(aa'-c,a^3b',ad'+c)$, a bijective
+change of variables. The same holds for the composition of $n$ steps.
+For fixed $L$ of nonzero slope and an independent uniform $x$,
+$(LB,Lx)$ is uniform on $\F^j$. Conditional on $L$, both probe values
+below have second moment one and their product has expectation
+$\E[f\,\mt_j^n f]=\lambda^n$ under this product law. Consequently
+\begin{equation}\label{eq:persist}
+ \E\big(P_{B,L}(x)-P_{\sigma B,L}(\sigma x)\big)^2
+           \le 2(1-\lambda^n)\le 2n g_j .
+\end{equation}
+For fixed nonzero slope the first inequality is an equality, and for
+zero slope the difference vanishes.
+
+\paragraph{Comparing two walks.}
+Take $u$ independent probes and let $W$ be the concatenation of
+their blocks, of length $m=u(j-1)$. Choose the affine maps independently
+of $(W,\sigma,\tau)$. Write $P_W(x)\in\R^u$ for the vector of probe
+values, using the same maps for $P_Y$. For vectors in $\R^u$ use
+the maximum norm $\|\cdot\|_\infty$
+and the Euclidean norm $\|\cdot\|_2$. Define
+\[
+        I_{xy}=\one_{\{\|P_W(x)-P_W(y)\|_\infty\le1\}},
+        \qquad H=\E\sum_{x\in\F} I_{x,\varphi x}.
+\]
+Since $\tau x=\sigma(\varphi x)$ and $\tau W=\sigma W=Y$, we may compare
+$P_W(x)$ and $P_W(\varphi x)$ through the common vector $P_Y(\tau x)$.
+If $I_{x,\varphi x}=0$, the squared Euclidean distance between the
+two vectors exceeds one. The triangle inequality and
+$(a+b)^2\le2a^2+2b^2$ therefore give
+\[
+    1-I_{x,\varphi x}
+    \le 2\|P_W(x)-P_Y(\tau x)\|_2^2
+       +2\|P_W(\varphi x)-P_Y(\sigma(\varphi x))\|_2^2 .
+\]
+Summing over $x$ and changing variables $x\mapsto\varphi x$ in the
+second term, we get
+\[
+                    H\ge q(1-8un g_j).
+\]
+Here we used~\eqref{eq:persist} for each probe and the fact that
+$(W,\tau)$ has the same law as $(W,\sigma)$.
+
+For an upper bound on $H$, use $\ell=1$ and form the matrix
+$J(z,x)=I_{x,\sigma^{-1}z}$. Then
+$\ip{U_\tau}{J}_{\HS}=\sum_x I_{x,\varphi x}$. Conditioning on $W,\sigma$
+and the affine maps replaces $U_\tau$ by $\overline U$.
+Cauchy--Schwarz therefore yields
+\[
+   H^2\le \E\|\overline U\|_{\HS}^2\,\E\|J\|_{\HS}^2
+        \le \E N\,\big(q+q^2(1-d)^u\big).
+\]
+Indeed, $\|J\|_{\HS}^2=\sum_{x,y}I_{xy}$ and each distinct pair
+survives all $u$ independent probes with probability at most $(1-d)^u$.
+
+\paragraph{Choosing the number of probes.}
+Apply Lemma~\ref{lem:sample} in range~\textup{(i)} with
+$\beta=0.24$ and $\eta_1=d/(2(j-1))$. Having obtained
+$C,m_0,Q$, fix $u$ so that $m\ge m_0$ and $du\ge16$. For sufficiently
+large $q$, both $m\le4q^\beta$ and $8e^{\eta_1 m}\le q$ hold.
+Choose the time $n\le Cm$ given by the lemma. Then $\E N\le e^{\eta_1 m}$
+and $e^{\eta_1 m}(1-d)^u\le e^{-du/2}\le1/8$. Dividing the bound
+on $H^2$ by $q^2$ now gives $H^2/q^2\le 1/8+1/8=1/4$. Hence
+$H\le q/2$. The lower bound implies $1\le16un g_j$, so
+\[
+                       g_j\ge\frac{1}{16u(Cm+1)} .
+\]
+This constant depends only on $j$. Taking its minimum with $1/2$
+and the induction bound at $j-1$ completes the proof.
+\end{proof}
+
+\section{Comparing a Function with Its Correlations}\label{sec:matrix}
+
+Fix a strict drop at length $k=b+\ell$ with $b,\ell\ge1$. Use the
+eigenfunction $f$ of Lemma~\ref{lem:cancel} at $\lambda=1-g_k$,
+normalized by $\E_{x\in\F^k}f(x)^2=1$. Its average in any coordinate
+is zero. We therefore
+cannot obtain a useful function of fewer variables simply by averaging
+out coordinates of $f$. We will instead compare two evaluations of $f$
+that have some of their inputs in common.
+
+\subsection{A Table of Choices}
+Take a list $W=(w_{i,0},w_{i,1})_{1\le i\le b}$ of $m=2b$ independent
+uniform labels. Each row $u\in\{0,1\}^b$ selects one label from each
+pair. For a column $X\in\F^\ell$, concatenate the selected labels
+$W_u$ and $X$ to form the argument of $f$. Set
+\begin{equation}\label{eq:table}
+ W_u=(w_{1,u_1},\ldots,w_{b,u_b}),\qquad
+ D_W(u,X)=\frac{f(W_u,X)}{\sqrt{2^b q^\ell}} .
+\end{equation}
+For example, two pairs $(a,a')$ and $(c,c')$ give rows $(a,c)$,
+$(a,c')$, $(a',c)$ and $(a',c')$. Averaging over $a$ erases exactly
+the first two rows by Lemma~\ref{lem:cancel}.
+
+The normalization in~\eqref{eq:table} lets us work with averages over
+the list $W$.
+For any matrix family $B=(B_W)_W$ write
+$\|B\|^2=\E_W\|B_W\|_{\HS}^2$. Products and powers of families are
+taken at each fixed $W$. Define the positive semidefinite square roots
+of the row and column Gram matrices by
+\[
+             R_W=(D_WD_W^*)^{1/2},\qquad Z_W=(D_W^*D_W)^{1/2}.
+\]
+Since each selected row has the product law and the two Gram matrices
+have trace $\|D_W\|_{\HS}^2$, we have $\|D\|^2=\|R\|^2=\|Z\|^2=1$.
+For a permutation $\rho$ of $\F$, align the column indices under
+relabeling by writing
+\[
+ D^\rho_W=D_{\rho W}U_\rho,\qquad R^\rho_W=R_{\rho W},\qquad
+ Z^\rho_W=U_\rho^* Z_{\rho W}U_\rho .
+\]
+In particular, $D^\rho_W(u,X)=f(\rho W_u,\rho X)/\sqrt{2^bq^\ell}$.
+Since $U_\rho$ is orthogonal, the roots of $D^\rho_W$ are exactly
+$R^\rho_W,Z^\rho_W$ by uniqueness of the positive semidefinite square
+root. Use the same relabeling rules for any family $B$ of the
+corresponding type. For a uniform permutation $\rho$ and an independent
+step $\sigma_1$ as in~\eqref{eq:step}, define
+\[
+  \Pi B=\E_\rho B^\rho,\qquad
+  \En(B)=\tfrac12\E_{\sigma_1}\|B^{\sigma_1}-B\|^2 .
+\]
+Here $\Pi$ is the orthogonal projection onto invariant families, since
+the relabelings form a group of isometries. The eigenfunction equation
+on $\F^k$ gives $\E_{\sigma_1}D^{\sigma_1}=\lambda D$ entrywise.
+Expanding the square gives $\En(D)=(1-\lambda)\|D\|^2=g_k$.
+
+\subsection{A Weighted Comparison of the Two Square Roots}
+
+The following lemma lets us bound the energies of $R$ and $Z$
+simultaneously. We use the symmetric block matrix associated with
+$D$, as in Kittaneh's proof of the unweighted
+inequality~\cite[Theorem~2]{kittaneh}. The freedom to use different
+weights for the two roots will be important in Section~\ref{sec:end}.
+
+\begin{lem}[Weighted comparison]\label{lem:roots}
+Let $D,D'$ be real matrices of the same shape with respective
+roots $R,Z$ and $R',Z'$. If $r,s>0$ and $rs\ge1$, then
+\begin{equation}\label{eq:weightedroots}
+    2\ip D{D'}_{\HS}\le r\ip R{R'}_{\HS}+s\ip Z{Z'}_{\HS}.
+\end{equation}
+In particular,
+\begin{equation}\label{eq:roots}
+ \|R-R'\|_{\HS}^2+\|Z-Z'\|_{\HS}^2\le2\|D-D'\|_{\HS}^2,
+\end{equation}
+and $\En(R)+\En(Z)\le2g_k$ for the table~\eqref{eq:table}.
+\end{lem}
+
+\begin{proof}
+Put $A=\left(\begin{smallmatrix}0&D\\D^*&0\end{smallmatrix}\right)$
+and write $\diag(R,Z)$ for the block diagonal matrix with blocks $R,Z$.
+Since $|A|=(A^2)^{1/2}=\diag(R,Z)$ and $|A|+A$ is positive
+semidefinite, both matrices
+\[
+       \begin{pmatrix}R&D\\D^*&Z\end{pmatrix},\qquad
+       \begin{pmatrix}r^2R'&-rD'\\-r(D')^*&Z'\end{pmatrix}
+\]
+are positive semidefinite. For the second matrix we applied the same
+construction to $D'$ and multiplied on both sides by
+$\diag(-r\Id,\Id)$. The trace of a product of positive semidefinite
+matrices $M,N$ is nonnegative since it equals
+$\tr(M^{1/2}NM^{1/2})$. Taking the trace of the product above gives
+\[
+       2r\ip D{D'}_{\HS}\le r^2\ip R{R'}_{\HS}+\ip Z{Z'}_{\HS}.
+\]
+Divide by $r$ and use $\ip Z{Z'}_{\HS}\ge0$ and $1/r\le s$.
+For $r=s=1$, expanding squares and using the equality of the
+Frobenius norms of a matrix and each of its roots gives~\eqref{eq:roots}.
+Apply this to $D_W,D^{\sigma_1}_W$, average over $W,\sigma_1$, and divide by
+two to get the energy bound.
+\end{proof}
+
+\subsection{The Number of Labels Used by a Matrix}\label{sec:cost}
+
+Let $I=\{1,\ldots,b\}\times\{0,1\}$ index the $m=2b$ entries of $W$.
+Write $E_i$ for averaging over just the entry at $i\in I$. We measure
+the dependence of a matrix $B$ on the labels in $W$ by
+\[
+                d(B)=\sum_{i\in I}\|B-E_i B\|^2 .
+\]
+To see why this is useful, consider the Efron--Stein decomposition
+on a product space~\cite[Ch.~8]{odonnell}, applied entrywise. For
+$J\subseteq I$, let $B_J$ denote the component indexed by the
+positions in $J$. Like $B$, this is a family evaluated at lists $W$.
+Explicitly,
+\[
+   B_J=\prod_{i\in J}(\Id-E_i)\prod_{i\notin J}E_i B,\qquad
+   B=\sum_{J\subseteq I}B_J .
+\]
+The projections commute, and different summands are orthogonal.
+A relabeling commutes with every $E_i$, so the energies add as well
+and the components of $\Pi B$ are $\Pi B_J$. Furthermore,
+\[
+            d(B)=\sum_{J\subseteq I}|J|\,\|B_J\|^2 ,
+\]
+because $B-E_i B$ consists of the terms with $i\in J$. For $B=R,Z$
+the weights $\|B_J\|^2$ sum to one. Thus $d(B)$ is the average number
+of labels from $W$ needed to evaluate a component.
+
+A scalar entry of $R_J$ uses at most $|J|$ labels. For $Z_J$ we must
+also count the two column indices, each a list of $\ell$ labels.
+We call the resulting upper bound the \emph{cost} of the component.
+Writing $n_R=0$ and $n_Z=2\ell$, the cost and its mean are
+\[
+         j_B(J)=|J|+n_B,\qquad
+         \sum_J j_B(J)\|B_J\|^2=d(B)+n_B .
+\]
+
+\begin{lem}[Energy at a given cost]\label{lem:cost}
+Let $B=R$ or $Z$ and suppose $2k\le q$. If $j=j_B(J)\ge1$, then
+\[
+       \En(B_J)\ge g_j\big(\|B_J\|^2-\|\Pi B_J\|^2\big).
+\]
+A component of cost zero is invariant. Consequently, suppose $L$ is a
+nonincreasing affine function and $\xi,\zeta\ge0$. If $L(j)\le2$ for
+$0\le j\le2k$ and $\xi L(j)\le g_j+\zeta$ for $1\le j\le2k$ at
+integer arguments, then
+\begin{equation}\label{eq:linecost}
+       \En(B)+\zeta\ge
+       \xi\big(L(d(B)+n_B)-2\|\Pi B\|^2\big).
+\end{equation}
+\end{lem}
+
+\begin{proof}
+Treat the two column indices of $Z_J$ as additional label arguments.
+Their Frobenius sum is the uniform average over those arguments
+multiplied by $q^{2\ell}$ on both sides. For $R_J$ fix the two row
+indices and sum after applying the scalar estimate.
+
+For $j\ge1$, partition assignments to the $j$ label arguments by
+their equality patterns. Each part is a uniform copy of $\Omega_s$
+for some $1\le s\le j$. A uniform permutation sends any given
+assignment uniformly over its part, so $\Pi$ averages on that part.
+Apply~\eqref{eq:poin} with $g_s\ge g_j$ and sum with the corresponding
+weights. This proves the first assertion.
+
+Write $M_J=\|B_J\|^2$ and $P_J=\|\Pi B_J\|^2$. Since $M_J\ge P_J$,
+for $j\ge1$ we have
+\[
+ \begin{aligned}
+  \En(B_J)+\zeta M_J
+  &\ge (g_j+\zeta)(M_J-P_J)+\zeta P_J\\
+  &\ge \xi L(j)(M_J-P_J)
+   \ge \xi\big(L(j)M_J-2P_J\big).
+ \end{aligned}
+\]
+The last step uses only $L(j)\le2$. When $j=0$, every entry is
+constant under relabeling, so $M_J=P_J$ and the final bound still holds.
+Sum over $J$, using orthogonality, $\sum_J M_J=1$ and the affinity
+of $L$, to obtain~\eqref{eq:linecost}.
+\end{proof}
+
+\subsection{Resampling One Label}
+
+The row and column roots depend on the same $2b$ labels. We can pay
+different weights for their dependence because they come from the
+same matrix.
+
+\begin{lem}[Weighted dependence]\label{lem:short}
+For $s,s_R,s_Z>0$ with $s_Rs_Z\ge s^2$,
+\begin{equation}\label{eq:short}
+    s_R d(R)+s_Z d(Z)\le 2sb+2b(s_R+s_Z-2s).
+\end{equation}
+\end{lem}
+\begin{proof}
+Averaging $D$ over one label erases the half of the rows that use it,
+by Lemma~\ref{lem:cancel}, and leaves all other rows unchanged.
+Each row contributes the same expected squared norm. Hence
+$\|E_iD\|^2=1/2$ for every $i$ and $d(D)=b$.
+
+Let $W'$ be obtained from $W$ by independently resampling its $i$th
+entry. For any of our matrices $B$, conditional independence gives
+$\E\ip{B_W}{B_{W'}}_{\HS}=\|E_i B\|^2$.
+Apply~\eqref{eq:weightedroots} to $D_W,D_{W'}$ with weights
+$s_R/s,s_Z/s$ and take expectations to obtain
+\[
+         2s\|E_iD\|^2\le s_R\|E_i R\|^2+s_Z\|E_i Z\|^2 .
+\]
+Substitute $\|E_i B\|^2=1-\|B-E_i B\|^2$ and sum over all $2b$
+positions to obtain~\eqref{eq:short}.
+\end{proof}
+
+For equal weights the two mean costs sum to at most $2b+2\ell=2k$.
+This alone would allow equality in the comparison at length $k$.
+We will give the row root slightly more weight, since it has no
+column indices to pay for.
+
+\section{Bounding the Invariant Correlations}\label{sec:pred}
+
+The energy estimate of Lemma~\ref{lem:cost} loses the parts of the
+two roots that are invariant under every relabeling. Write
+\[
+             r_R=\|\Pi R\|^2,\qquad r_Z=\|\Pi Z\|^2.
+\]
+Our goal is to show that both quantities are small when $g_k$ is small
+and the table dimensions are chosen as in Section~\ref{sec:end}.
+We use the same experiment as for fixed lengths. We reveal the image of
+the list $W$ and compare two walks consistent with this information.
+
+The two estimates below have different uses. The row estimate improves
+as the number $b$ of pairs increases, but pays a factor of $q$ for each
+column coordinate after the first. The column estimate improves as
+the number $\ell$ of column coordinates increases. We will choose
+$\ell$ in Section~\ref{sec:end} to make both estimates small.
+
+\begin{prop}[Prediction at growing lengths]\label{prop:pred}
+Fix the constants $\delta_1,C,m_0,Q$ of Lemma~\ref{lem:sample} for
+$\eta_1=1/1000$. Suppose $q\ge Q$ is in the chosen range and
+$g_k<g_{k-1}$. Write $k=b+\ell$ with $1\le\ell\le2b$,
+$m_0\le2b\le4q^\beta$ and $100k^2\le q$. Let $0<\theta\le1$ satisfy
+$2k\le q\theta^2$ and $q^{1-\delta_1}\le q\theta^2$.
+For the table~\eqref{eq:table} and $\lambda=1-g_k$ there is an
+integer $0\le n\le 2Cb$ such that
+\begin{equation}\label{eq:pred}
+ \begin{aligned}
+      (\lambda^n r_R)^2&\le 4(2/3)^b q^{\ell-1}e^{2b/1000},\\
+      (\lambda^n r_Z)^2&\le 4(4\theta)^\ell .
+ \end{aligned}
+\end{equation}
+\end{prop}
+
+\begin{proof}
+Set $m=2b$ and take the time $n$ supplied by Lemma~\ref{lem:sample}.
+Use the experiment of Section~\ref{sec:agree} with this list $W$.
+Thus $\sigma$ is the composition of $n$ steps, $\tau$ is a second
+draw conditional on $W$ and $Y=\sigma W$, and $N$ counts the fixed
+points of $\varphi=\sigma^{-1}\tau$.
+Since $N^\ell\le q^{\ell-1}N$ and $\ell\le m$, we have
+\begin{equation}\label{eq:twomom}
+    \E[N^\ell\mid W]\le q^{\ell-1}e^{2b/1000},\qquad
+    \E[N^\ell\mid W]\le (q\theta^2)^\ell .
+\end{equation}
+
+\paragraph{Correlations under uniform relabeling.}
+For $x,y\in\F^k$ and a uniform permutation $\rho$ of the field, let
+$F(x,y)=\E_\rho[f(\rho x)f(\rho y)]$. In set operations we identify
+a tuple with its set of entries. We claim that, for $a\ge2k/q$,
+\begin{equation}\label{eq:slot}
+              |F(x,y)|\le 2a^{|y\setminus x|}.
+\end{equation}
+We may assume both tuples have distinct entries, since otherwise the
+correlation vanishes. Cauchy--Schwarz gives $|F(x,y)|\le q^k/(q)_k\le2$.
+Indeed, under independent sampling the probability of a repetition is
+at most $\binom{k}{2}/q$. This proves the case $j=|y\setminus x|=0$.
+
+For $j>0$ fix $z\in y\setminus x$ and let $y(z\to v)$ denote $y$ with
+$z$ replaced by $v$. Summing $F(x,y(z\to v))$ over all $v$ gives zero
+by Lemma~\ref{lem:cancel}. Repetitions contribute zero, and all choices
+outside $x\cup(y\setminus\{z\})$ give the same correlation by
+relabeling. Therefore
+\[
+       (q-k-j+1)F(x,y)=-\sum_{v\in x\setminus y} F(x,y(z\to v)).
+\]
+There are $j$ terms on the right, each with one fewer new label.
+Since $j/(q-k-j+1)\le2k/q$, induction proves~\eqref{eq:slot}.
+
+\paragraph{Two tests for the same eigenfunction.}
+For each $W$, take the polar decomposition $D_W=R_WV_W=V_WZ_W$
+by matching the singular vectors for positive singular values and
+setting $V_W$ to zero on the kernel of $D_W$. Equivalently,
+$V_W=R_W^\dagger D_W=D_WZ_W^\dagger$, where $\dagger$ inverts the
+positive eigenvalues and leaves zero eigenvalues at zero. In particular
+$\|V_W\|_{\op}\le1$, $D_WV_W^*=R_W$ and $V_W^*D_W=Z_W$.
+
+Let $\rho$ be uniform and independent of $(W,\sigma,\tau)$.
+Use $J_W=R^\rho_W V_W$ in~\eqref{eq:test1} and $J_W=V_W Z^\rho_W$
+in~\eqref{eq:test2}, with the average over $W$ in both inequalities.
+For fixed $W$ the eigenfunction equation gives
+$\E_\sigma[D_Y U_\sigma\mid W]=\lambda^n D_W$. Also, suppressing
+the subscript $W$, we have
+\[
+     \ip D{R^\rho V}_{\HS}=\ip R{R^\rho}_{\HS},
+     \qquad \ip D{VZ^\rho}_{\HS}=\ip Z{Z^\rho}_{\HS}
+\]
+pointwise. Averaging over $W,\rho$ gives $r_R,r_Z$, respectively,
+since $\Pi$ is an orthogonal projection. The two left sides of the
+prediction inequalities are thus precisely the left sides of~\eqref{eq:pred}.
+
+\paragraph{The row bound.}
+Dropping the contraction $V_W$ from the right of $D_Y^*R^\rho_W V_W$
+and expanding the squared Frobenius norm gives
+\[
+ \E\|D_Y^*J_W\|_{\HS}^2
+       \le\E\ip{R_Y^2}{(R^\rho_W)^2}_{\HS}
+       =\|\Pi(R^2)\|^2 .
+\]
+Indeed, holding $W,\sigma$ fixed, averaging in $\rho$ gives
+$(\Pi(R^2))_W=(\Pi(R^2))_Y$ because $Y=\sigma W$ is a relabeling of
+$W$. Now $Y$ has the law of $W$ and $\Pi$ is an orthogonal projection.
+
+For rows $u,v$, the corresponding entry of $(\Pi(R^2))_W$ is
+\[
+            2^{-b}\E_X F\big((W_u,X),(W_v,X)\big),
+\]
+where $X$ is a uniform column. This follows by changing the common
+column index to $\rho X$ in the Gram matrix. Choose $u,v$ independently
+and uniformly. Let $J_0$ count the positions where $v$ selects the other
+member of its pair and that label lies outside $(W_u,X)$. If both tuples
+are valid, this counts exactly the new labels. Otherwise the correlation
+is zero. In the squared Frobenius norm, the factor $2^{-2b}$ turns
+the sum over row pairs into an average. Cauchy--Schwarz in $X$
+and~\eqref{eq:slot} with $a=1/5\ge2k/q$ give
+\[
+            \|\Pi(R^2)\|^2\le4\E_{W,u,v,X}(1/5)^{2J_0}
+                            \le4(2/3)^b .
+\]
+For the last inequality condition on $u,W_u,X$. The unused members of
+the pairs are independent uniform labels, and the row choices in $v$
+are independent. Each position is counted with probability at least
+$(1-k/q)/2$, so its expected factor is at most
+$1-(1-k/q)(1-1/25)/2\le2/3$.
+Combining this with~\eqref{eq:test1} and the first bound
+in~\eqref{eq:twomom} proves the row estimate.
+
+\paragraph{The column bound.}
+By the last assertion of Lemma~\ref{lem:test} we may drop the factor
+$V_W$ from $J_W=V_W Z^\rho_W$. Thus~\eqref{eq:test2} gives
+\[
+       (\lambda^n r_Z)^2
+       \le\E\ip{Z^\rho_W}{Z^\rho_W U_\varphi}_{\HS}
+       =\E\ip{D^\rho_W}{D^\rho_W U_\varphi}_{\HS},
+\]
+where the equality uses $(Z^\rho_W)^2=(D^\rho_W)^*D^\rho_W$.
+For fixed $W,\varphi$, averaging over $\rho$ gives the average of
+$F((W_u,X),(W_u,\varphi X))$ over a uniform row $u$ and column $X$.
+
+To bound this average, give any list $X$ the weight
+\[
+    w_\varphi(X)=\one_{\{X\text{ has distinct entries}\}}\,
+                   \theta^{|X\cup\varphi X|}.
+\]
+If the two tuples are valid, the new labels in the second tuple
+number $|X\cup\varphi X|-\ell$. If either is invalid, the correlation is
+zero. Since $2k/q\le\theta^2\le\theta$,~\eqref{eq:slot} gives
+\[
+       |F((W_u,X),(W_u,\varphi X))|\le 2\theta^{-\ell} w_\varphi(X).
+\]
+
+We sum these weights by adjoining one entry at a time. Given a
+partial list $X'$ of length $i<\ell$, there are at most $N+2i$
+choices of $z$ in
+\[
+               \{x:\varphi x=x\}\ \cup\ \varphi X'\ \cup\ \varphi^{-1}X'.
+\]
+For these choices the weight cannot increase. For each other choice,
+either $z$ repeats a label or $z,\varphi z$ are distinct and both
+lie outside $X'\cup\varphi X'$. Indeed, $\varphi z\in\varphi X'$
+would imply $z\in X'$. A repeated label gives weight zero, and
+two new labels multiply the weight by $\theta^2$.
+Starting from the empty list this gives
+\[
+           \sum_{X\in\F^\ell}w_\varphi(X)
+                \le (N+2\ell+q\theta^2)^\ell .
+\]
+Put $B=q\theta^2$. We have $2\ell\le B$, so
+$N+2\ell+B\le4\max\{N,B\}$. By the second bound
+in~\eqref{eq:twomom},
+\[
+ \begin{aligned}
+      (\lambda^n r_Z)^2
+      &\le 2(q\theta)^{-\ell}\E(N+2\ell+B)^\ell\\
+      &\le 2\left(\frac4{q\theta}\right)^\ell
+                 \big(\E N^\ell+B^\ell\big)\le 4(4\theta)^\ell .
+ \end{aligned}
+\]
+This proves the second estimate at the same time $n$ as the first.
+\end{proof}
+
+\section{Closing the Comparison}\label{sec:end}
+
+A component of either square root can use more than $k$ labels, even
+though the original function uses only $k$. This prevents us from
+applying an induction hypothesis at every component. We instead
+compare the gaps at all lengths to the same decreasing function. At
+the length where the comparison is tight we will use two different
+lines lying below this function.
+
+\begin{proof}[Proof of Proposition~\ref{prop:gap}]
+Fix either of the two ranges and the constants in
+Proposition~\ref{prop:pred}. We first choose the dimensions of our
+table so that the two invariant masses are small whenever the gap is
+small. Put
+\[
+        \gamma=\frac{\delta_1}{100000},\qquad
+        a=\min\{1/2,1-e^{-\gamma/(C+1)}\}>0 .
+\]
+Choose an integer $k_0\ge\max\{4,m_0,40000/(\gamma/4)^4\}$. For
+$k\ge k_0$ this gives $40000k^3\le(\gamma k/4)^4\le e^{\gamma k}$.
+We assume $q\ge Q$ and $\log q\ge1200+16/\delta_1$.
+
+\paragraph{Choosing the dimensions.}
+Suppose $k_0\le k\le 2q^\beta$, $g_k<g_{k-1}$ and $g_k<a$.
+Take
+\[
+       \ell=\left\lceil\frac{k}{1000\log q}\right\rceil,\qquad
+       b=k-\ell,\qquad \theta=q^{-\delta_1/2}.
+\]
+Since $k\ge4$ and $\log q\ge1$, we have
+$1\le\ell\le 1+k/1000\le k/2$. Thus $m_0\le k\le 2b\le4q^\beta$.
+As $k\le2q^{1/3}$ and $\delta_1\le1/4$, the restriction on $\log q$
+implies $100k^2\le q$ and $2k\le q^{1-\delta_1}=q\theta^2$.
+The point of the ceiling is that it gives both
+\[
+        (\ell-1)\log q\le k/1000,\qquad
+        \ell\log q\ge k/1000 .
+\]
+The first inequality controls the row estimate and the second controls
+the column estimate. Indeed, using $2/3\le e^{-1/3}$ and
+$4\le q^{\delta_1/4}$ we obtain
+\begin{align*}
+  4(2/3)^b q^{\ell-1}e^{2b/1000}
+       &\le 4e^{-b/3+k/1000+2b/1000}\le4e^{-6\gamma k},\\
+  4(4\theta)^\ell
+       &\le4e^{-\delta_1\ell\log q/4}\le4e^{-6\gamma k}.
+\end{align*}
+On the other hand $\lambda=1-g_k\ge e^{-\gamma/(C+1)}$. For every
+$n\le2Cb$ we thus have $\lambda^n\ge e^{-2\gamma k}$. Taking square roots
+in~\eqref{eq:pred} shows that each of $r_R,r_Z$ is at most
+$2e^{-\gamma k}\le1/(20000k^3)$. In particular,
+\begin{equation}\label{eq:small}
+                 r_R+r_Z\le\frac{1}{10000k^3}.
+\end{equation}
+
+\paragraph{Choosing a length at which to compare.}
+By Proposition~\ref{prop:fixed}, increasing the field-size threshold
+if necessary, we have $g_{k_0}\ge u_0$ for a constant $u_0>0$.
+Let $r_0=\min\{a,u_0\}$ and $\zeta=r_0/16$. We prove that
+$g_j\ge\zeta$ for every $1\le j\le q^\beta$.
+Suppose instead that $g_{j_0}<\zeta$ at such a length $j_0$. Put
+\[
+       T=2q^\beta,\qquad
+       w(j)=1-\frac jT+\frac1{1+j}-\frac1{1+T}.
+\]
+This function is strictly decreasing, positive below $T$ and
+nonpositive thereafter. It is at least $1/2$ on $[0,T/2]$ and at
+most two on $[0,\infty)$. Since $T\le q$, choose an integer $1\le k<T$
+minimizing the ratio and denote its minimum by
+\[
+                    \xi=\frac{g_k+\zeta}{w(k)}.
+\]
+The addition of $\zeta$ ensures $\xi>0$. Comparing with $j_0$ gives
+$\xi<4\zeta$ and hence $g_k<8\zeta<r_0$. Monotonicity of the gaps
+implies $k>k_0$. Minimality gives
+\begin{equation}\label{eq:profile}
+                    \xi w(j)\le g_j+\zeta\qquad(1\le j\le q),
+\end{equation}
+including $j\ge T$ by the sign of $w(j)$. Since equality holds at $k$
+and $w(k-1)>w(k)$, we have $g_{k-1}>g_k$. We can therefore form
+the table at this length with the dimensions chosen above and apply
+\eqref{eq:small}.
+
+\paragraph{Two supporting lines.}
+We want a steeper line for the row root than for the column root.
+The fact that costs take integer values gives us this freedom.
+Define
+\[
+       s=\frac1T+\frac1{(1+k)^2},\qquad
+       u=\frac1{8(1+k)^3},\qquad v=\frac{u}{8(1+k)} .
+\]
+For every integer $j\ge0$ and $|\Delta|\le2u$ we have
+\begin{equation}\label{eq:support}
+             w(k)+(s+\Delta)(k-j)\le w(j).
+\end{equation}
+Indeed, the difference between $w(j)$ and the tangent at $k$ is
+\[
+       w(j)-w(k)-s(k-j)=\frac{(j-k)^2}{(1+j)(1+k)^2}.
+\]
+When $j\ne k$, the bound $|j-k|\ge1$ implies
+$1+j\le4(1+k)|j-k|$. Thus the difference is at least $2u|j-k|$.
+At $j=k$ the two sides of~\eqref{eq:support} coincide.
+
+Take
+\[
+      s_R=s+v+u,\qquad s_Z=s+v-u,\qquad
+      L_B(j)=w(k)+s_B(k-j)\quad(B=R,Z).
+\]
+Both lines satisfy~\eqref{eq:support} since $0<v\le u$.
+The common increment $v$ ensures that we can use
+Lemma~\ref{lem:short}. Indeed, $s\ge8(1+k)u$ implies $s_R,s_Z>0$
+and $sv\ge u^2$, so
+\[
+                  s_Rs_Z=(s+v)^2-u^2\ge s^2 .
+\]
+
+\paragraph{The strict improvement.}
+Since $2k\le q$,~\eqref{eq:profile} and~\eqref{eq:support} give
+$\xi L_B(j)\le g_j+\zeta$ for $1\le j\le2k$ and $L_B(j)\le w(j)\le2$
+for $0\le j\le2k$ at integer $j$. Both lines are decreasing.
+Apply~\eqref{eq:linecost} to $R$ and $Z$. Add the two
+inequalities, use $\En(R)+\En(Z)\le2g_k$, and divide by $\xi>0$.
+The equality $g_k+\zeta=\xi w(k)$ gives
+\begin{equation}\label{eq:upper}
+     s_R(k-d(R))+s_Z(k-2\ell-d(Z))\le2(r_R+r_Z).
+\end{equation}
+By Lemma~\ref{lem:short} the left side is at least
+\begin{align*}
+      s_R k+s_Z(k-2\ell)-2sb-2b(s_R+s_Z-2s)
+       &=2\ell u-2bv\\
+       &\ge u ,
+\end{align*}
+where we used $k=b+\ell$, $\ell\ge1$ and $bv\le u/8$.
+But~\eqref{eq:small} bounds the right side of~\eqref{eq:upper}
+by $1/(5000k^3)$, strictly less than $u=1/(8(1+k)^3)$.
+This contradiction proves Proposition~\ref{prop:gap}, and hence
+Theorem~\ref{thm:main}.
+\end{proof}
+
+\section{Lean Formalization}\label{sec:lean}
+
+The companion project~\cite{lean} uses Lean~4.24.0 and Mathlib~4.24.0.
+Its main result is Proposition~\ref{prop:gap}. In the namespace
+\code{MiMC.Envelope}, $\alpha$ denotes the field, and
+$\text{\code{Fin k}}\hookrightarrow\alpha$ represents $\Omega_k$.
+The declarations \code{twoRounds\_apply} and \code{cubicStep\_apply}
+give the maps in~\eqref{eq:energy} and~\eqref{eq:step}. In the latter,
+the inverse cube is $z\mapsto z^{(2q-1)/3}$, since $2q-1=2(q-1)+1$.
+
+The formal proof starts with the Poincar\'e constant \code{g} for
+functions of a permutation depending on at most $k$ specified images.
+Section~\ref{sec:tv} identifies this constant with $g_k$ for $1\le k\le q$.
+The formal proof only needs the direction
+$\text{\code{g}}\le 1-\text{\code{squaredSingular}}$, established by
+\code{comparison\_to\_singular} via \code{tuple\_gap}.
+In \code{squaredSingular} the zero function contributes the quotient
+zero, which does not affect the supremum in~\eqref{eq:gap}.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.375\linewidth}%
+                  >{\raggedright\arraybackslash}p{.585\linewidth}@{}}
+\toprule
+Part of the proof & Lean modules\\
+\midrule
+Two rounds and symmetrization
+    & \code{MiMCLongLists}, \code{KernelA}, \code{TupleGapA}, \code{SingularA}\\
+Eigenfunction at a strict drop
+    & \code{GapA}, \code{AttainA}, \code{EigenA}, \code{LiftA}, \code{SlowA}\\
+Incidences and auxiliary offsets
+    & \code{IncA}, \code{TentA}, \code{TentAExtension}\\
+Spreading in linear time
+    & \code{InitialA}, \code{HeatStepA}, \code{HeatParamsA}, \code{HeatIterA}\\
+Conditional agreement
+    & \code{PredictAPosterior}, \code{PosteriorA}, \code{SampleFromHeatA}\\
+Fixed lengths
+    & \code{SupA}, \code{PredictAFixed}, \code{FixedLengthsA}\\
+Gram matrices and dependence
+    & \code{EraseADilation}, \code{EraseARoot}, \code{EraseASplit}, \code{EraseA}\\
+Row and column estimates
+    & \code{RelCorA}, \code{PredictARow}, \code{PredictAColumn}, \code{MeansA}\\
+Comparison at the minimizing length
+    & \code{MinA}, \code{GrowParamsA}, \code{EraseALines}, \code{CloseA}, \code{ShortListsA}\\
+Uniform contraction
+    & \code{TheoremA}\\
+Round bounds
+    & \code{MiMCRounds} (separate supplement)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The declaration \code{slow\_exists} gives a function satisfying
+\code{SlowA}, including cancellation, zero extension and squared
+mass $q^k$. For Proposition~\ref{prop:heat}, \code{heat\_iter} gives
+the large-$h$ assertion and \code{initialA} covers the remaining
+lengths. The declaration \code{sample\_from\_heat} supplies the same
+time for all lists of a given length, as in Lemma~\ref{lem:sample}.
+
+\paragraph{Matrix normalization.}
+For the table in~\eqref{eq:table}, the formalization uses $t$ for
+$\ell$ and sums over all $W$ with unscaled entries $f(W_u,X)$.
+Dividing the squared masses of the table and its roots by
+$q^{2b}2^b q^\ell$ gives our normalization. The formal proof splits
+a family successively into $E_iB$ and $B-E_iB$, yielding the
+decomposition in Section~\ref{sec:cost}. Lemma~\ref{lem:test} collects
+the two estimates used in \code{predict\_row} and \code{predict\_col}.
+In \code{RootLoss}, the entries \code{mass}, \code{row} and \code{col}
+are the unnormalized squared masses of the table and the two invariant
+projections. Dividing \code{row} and \code{col} by \code{mass} gives
+$r_R$ and $r_Z$. The declaration \code{predict\_loss}
+then gives~\eqref{eq:pred} after division by $\text{\code{mass}}^2$.
+
+The declarations \code{theorem\_A\_general} and \code{theorem\_A}
+give range~\textup{(i)} and the combined ranges, respectively.
+The latter spells out the disjunction in \code{RangeA}, with the subgroup
+condition in~\eqref{eq:sub}. The declaration \code{theorem\_A\_energy}
+gives~\eqref{eq:energy}. These theorems give some $c>0$. Replacing
+$c$ by $\min\{c,1/2\}$ gives the convention $0<c<1$ used here.
+
+\paragraph{Round bounds.}
+The supplementary file \code{MiMCRounds.lean} imports \code{TheoremA}.
+In \code{BlockMixing}, \code{test} averages observables and \code{push}
+is its adjoint on mass functions. Iterating \code{push} from a point
+mass defines \code{law}. Here \code{energy} means a sum of squares,
+whereas $\En$ in~\eqref{eq:poin} is a Dirichlet form. The declaration
+\code{tv\_bound} controls the error after a given number of blocks.
+The results \code{tv\_pair} and \code{tv\_succ} extend the bound for
+pairs of rounds to any round count as in Lemma~\ref{lem:tv}.
+
+In \code{MiMC.Envelope}, \code{roundOn} applies a single cubic round
+with one key shared by all coordinates. The declaration \code{mimc\_pairs}
+uses \code{theorem\_A\_energy} to prove sufficiency
+of~\eqref{eq:explicit}. The declarations \code{mimc\_rounds\_general},
+\code{mimc\_rounds} and \code{mimc\_rounds\_all\_fields} give
+part~\textup{(i)}, the combined ranges and the all-field assertion
+of Theorem~\ref{thm:main}, respectively. Each conclusion holds for
+every starting injection, which is equivalent to the maximum
+in~\eqref{eq:tv}.
+
+\paragraph{Acknowledgments.}
+OpenAI's ChatGPT and Codex assisted in developing the mathematical
+argument, writing the Lean formalization and preparing the manuscript.
+
+\clearpage
+\phantomsection
+
+\begingroup
+\small
+\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{JLMP+26}
+\setlength{\itemsep}{7pt}\setlength{\parskip}{0pt}
+\raggedright
+\bibitem[AGR+16]{mimc}
+M.~R. Albrecht, L.~Grassi, C.~Rechberger, A.~Roy and T.~Tiessen.
+\href{https://doi.org/10.1007/978-3-662-53887-6_7}{MiMC: Efficient encryption and cryptographic hashing with minimal multiplicative complexity}.
+\emph{ASIACRYPT 2016}, Part~I, LNCS~10031, 191--219, 2016.
+
+\bibitem[BLS26]{bls}
+T.~Beyne, G.~Leander and I.~Sch\"utt.
+\href{https://doi.org/10.1007/978-3-032-25333-0_7}{Pairwise independence of AES-like block ciphers}.
+\emph{EUROCRYPT 2026}, Part~VI, LNCS~16546, 181--210, 2026.
+Full version, \href{https://eprint.iacr.org/2025/1495}{Cryptology ePrint Archive, Report 2025/1495}.
+
+\bibitem[BH08]{bh}
+A.~Brodsky and S.~Hoory.
+\href{https://arxiv.org/abs/math/0411098}{Simple permutations mix even better}.
+\emph{Random Structures \& Algorithms} \textbf{32} (2008), 274--289.
+
+\bibitem[Fil91]{fill}
+J.~A. Fill.
+\href{https://doi.org/10.1214/aoap/1177005981}{Eigenvalue bounds on convergence to stationarity for nonreversible Markov chains, with an application to the exclusion process}.
+\emph{Annals of Applied Probability} \textbf{1} (1991), 62--87.
+
+\bibitem[JLM+26]{inverse}
+V.~Jain, T.~Liu, C.~Mizgerd, A.~Pelecanos, S.~Tessaro and V.~Vaikuntanathan.
+\href{https://eprint.iacr.org/2024/1795}{How fast does the inverse walk approximate a random permutation?}
+\emph{CRYPTO 2026}, Part~VI, LNCS~16805, 257--285, 2026. Full version, Cryptology ePrint Archive, Report 2024/1795.
+
+\bibitem[KSS10]{kss}
+H.~Kaplan, M.~Sharir and E.~Shustin.
+\href{https://doi.org/10.1007/s00454-010-9246-3}{On lines and joints}.
+\emph{Discrete \& Computational Geometry} \textbf{44} (2010), 838--843.
+
+\bibitem[Kit86]{kittaneh}
+F.~Kittaneh.
+\href{https://doi.org/10.1007/BF01211597}{Inequalities for the Schatten $p$-norm. III}.
+\emph{Communications in Mathematical Physics} \textbf{104} (1986), 307--310.
+
+\bibitem[LPTV23]{lptv}
+T.~Liu, A.~Pelecanos, S.~Tessaro and V.~Vaikuntanathan.
+\href{https://eprint.iacr.org/2024/083}{Layout graphs, random walks, and the $t$-wise independence of SPN block ciphers}.
+\emph{CRYPTO 2023}, Part~III, LNCS~14083, 694--726, 2023. Full version, Cryptology ePrint Archive, Report 2024/083.
+
+\bibitem[LTV21]{ltv}
+T.~Liu, S.~Tessaro and V.~Vaikuntanathan.
+\href{https://eprint.iacr.org/2021/507}{The $t$-wise independence of substitution-permutation networks}.
+\emph{CRYPTO 2021}, Part~IV, LNCS~12828, 454--483, 2021. Full version, Cryptology ePrint Archive, Report 2021/507.
+
+\bibitem[McK23]{bezout}
+S.~McKean.
+\href{https://arxiv.org/abs/2005.09797}{B\'ezoutians and injectivity of polynomial maps}.
+\emph{Journal of Pure and Applied Algebra} \textbf{227} (2023), Article 107298.
+
+\bibitem[Mor08]{morris}
+B.~Morris.
+\href{https://doi.org/10.1214/ECP.v13-1381}{Spectral gap for the interchange process in a box}.
+\emph{Electronic Communications in Probability} \textbf{13} (2008), 311--318.
+
+\bibitem[ODo14]{odonnell}
+R.~O'Donnell.
+\href{https://www.cs.cmu.edu/~odonnell/papers/Analysis-of-Boolean-Functions-by-Ryan-ODonnell.pdf}{\emph{Analysis of Boolean Functions}}.
+Cambridge University Press, 2014.
+
+\bibitem[Pel22]{thesis}
+A.~Pelecanos.
+\href{https://apelecan.github.io/files/MEng_Thesis.pdf}{\emph{Non-asymptotic $t$-wise independence of substitution-permutation networks}}.
+M.Eng.\ thesis, Massachusetts Institute of Technology, 2022.
+Corrected version, erratum on p.~16.
+
+\bibitem[Zha20]{zhang}
+R.~Zhang.
+\href{https://doi.org/10.4171/JEMS/967}{A proof of the Multijoints Conjecture and Carbery's generalization}.
+\emph{Journal of the European Mathematical Society} \textbf{22} (2020), 2405--2417.
+
+\bibitem[MiMC26]{lean}
+\emph{Theorem A for cubic MiMC}. Companion Lean~4 formalization,
+\href{https://github.com/apelecan/mimc-spectral-gap/tree/2cf08dab27a398ff11995bc1c970566cf76e0301}{\code{apelecan/mimc-spectral-gap}}, commit \code{2cf08da}, 2026.
+
+\end{thebibliography}
+\endgroup
+\end{document}
